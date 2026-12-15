@@ -1,0 +1,18 @@
+{
+    "name": "toufiqabedin/mellodesk",
+    "description": "Mello Desk – Help Desk & Live Chat for WooCommerce. Lists the third-party library bundled in vendor/.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "authors": [
+        {
+            "name": "Toufiq Abedin"
+        }
+    ],
+    "require": {
+        "php": ">=8.0",
+        "woocommerce/action-scheduler": "4.2.0"
+    },
+    "config": {
+        "vendor-dir": "vendor"
+    }
+}

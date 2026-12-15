@@ -1,0 +1,36 @@
+/* Mello Desk: help center [mellodesk_docs] and customer portal [mellodesk_support]. */
+.mellodesk-docs{--mello:#1f5c56;max-width:860px;margin:0 auto;font-size:16px;line-height:1.6}
+.mellodesk-docs a{color:var(--mello)}
+.mellodesk-search{display:flex;gap:8px;margin:0 0 28px}
+.mellodesk-search input{flex:1;padding:14px 16px;border:1px solid #d6d3d1;border-radius:10px;font:inherit}
+.mellodesk-search button{background:var(--mello);color:#fff;border:0;border-radius:10px;padding:0 20px;font:inherit;cursor:pointer}
+.mellodesk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-bottom:32px}
+.mellodesk-card{display:flex;flex-direction:column;gap:4px;padding:18px;border:1px solid #e7e5e4;border-radius:12px;text-decoration:none;color:inherit!important;transition:border-color .15s,box-shadow .15s}
+.mellodesk-card:hover{border-color:var(--mello);box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.mellodesk-card strong{color:var(--mello)}
+.mellodesk-card span{font-size:14px;color:#57534e}
+.mellodesk-card em{font-size:13px;color:#78716c;font-style:normal}
+.mellodesk-h{font-size:20px;margin:8px 0 12px}
+.mellodesk-sub{color:#57534e}
+.mellodesk-list{list-style:none;padding:0;margin:0}
+.mellodesk-list li{padding:12px 0;border-bottom:1px solid #f0eeec;display:flex;flex-direction:column}
+.mellodesk-list li a{font-weight:600;text-decoration:none}
+.mellodesk-list li span{font-size:14px;color:#78716c}
+.mellodesk-crumbs{font-size:14px;margin-bottom:10px;color:#78716c}
+.mellodesk-article h1{font-size:28px;margin:0 0 16px}
+.mellodesk-vote{margin-top:32px;padding:14px 16px;background:#f5f5f4;border-radius:10px;font-size:15px}
+.mellodesk-vote button{margin-left:6px;border:1px solid #d6d3d1;background:#fff;border-radius:999px;padding:4px 14px;cursor:pointer;font:inherit}
+
+.mellodesk-portal{--mello:#1f5c56;font-size:16px;line-height:1.55}
+.mellodesk-portal .mellodesk-note{padding:12px 16px;background:#ecfdf5;border-radius:8px;margin-bottom:16px}
+.mellodesk-portal .mellodesk-err{background:#fef2f2}
+.mellodesk-portal table{width:100%;border-collapse:collapse;margin-bottom:24px}
+.mellodesk-portal th,.mellodesk-portal td{text-align:left;padding:10px 8px;border-bottom:1px solid #eee}
+.mellodesk-portal .mellodesk-badge{font-size:12px;padding:2px 8px;border-radius:999px;background:#f5f5f4}
+.mellodesk-portal .mellodesk-open{background:#e0f2fe}
+.mellodesk-portal .mellodesk-msg{padding:12px 14px;border-radius:10px;margin:10px 0;background:#f5f5f4}
+.mellodesk-portal .mellodesk-us{background:#f0fdfa;border-left:3px solid var(--mello)}
+.mellodesk-portal .mellodesk-meta{font-size:13px;color:#78716c;margin-bottom:4px}
+.mellodesk-portal label{display:block;margin:0 0 12px}
+.mellodesk-portal input[type=text],.mellodesk-portal input[type=email],.mellodesk-portal textarea{width:100%;padding:10px 12px;border:1px solid #d6d3d1;border-radius:8px;font:inherit}
+.mellodesk-portal button{background:var(--mello);color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;cursor:pointer}

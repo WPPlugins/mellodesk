@@ -1,0 +1,2 @@
+/* Mello Desk help center: "Was this helpful?" buttons. */
+(function(){document.querySelectorAll('.mellodesk-vote').forEach(function(b){b.addEventListener('click',function(e){var v=e.target.getAttribute('data-v');if(v===null)return;fetch(b.dataset.root+'/article/'+b.dataset.id+'/vote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({helpful:v==='1'})});b.textContent=v==='1'?'Thanks! Glad it helped.':'Thanks. We will improve this article.';});});})();
