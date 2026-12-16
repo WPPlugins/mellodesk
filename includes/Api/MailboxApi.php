@@ -82,7 +82,7 @@ class MailboxApi extends Base {
 		foreach ( array( 'imap_pass', 'smtp_pass' ) as $k ) {
 			if ( isset( $raw[ $k ] ) ) {
 				// Passwords are not sanitized: they may contain any character and are never shown or put in HTML.
-				$in[ $k ] = (string) $raw[ $k ];
+				$in[ $k ] = Mailbox::clean_pass( (string) $raw[ $k ] );
 			}
 		}
 		return $in;

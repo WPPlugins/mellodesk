@@ -100,7 +100,7 @@ class ReportsApi extends Base {
 			'channels' => $channels,
 			'tags'     => $tags,
 			'comments' => $comments,
-			'open'     => array( 'active' => Tickets::count_folder( 'all' ) - (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE status = 'closed'", $t ) ), 'unassigned' => Tickets::count_folder( 'unassigned' ), 'late' => Tickets::count_late() ),
+			'open'     => array( 'active' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE status NOT IN ('closed','spam') AND merged_into IS NULL", $t ) ), 'unassigned' => Tickets::count_folder( 'unassigned' ), 'late' => Tickets::count_late() ),
 		);
 		return $out;
 	}

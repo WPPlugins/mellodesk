@@ -21,16 +21,214 @@
 .mellodesk-vote{margin-top:32px;padding:14px 16px;background:#f5f5f4;border-radius:10px;font-size:15px}
 .mellodesk-vote button{margin-left:6px;border:1px solid #d6d3d1;background:#fff;border-radius:999px;padding:4px 14px;cursor:pointer;font:inherit}
 
-.mellodesk-portal{--mello:#1f5c56;font-size:16px;line-height:1.55}
-.mellodesk-portal .mellodesk-note{padding:12px 16px;background:#ecfdf5;border-radius:8px;margin-bottom:16px}
-.mellodesk-portal .mellodesk-err{background:#fef2f2}
-.mellodesk-portal table{width:100%;border-collapse:collapse;margin-bottom:24px}
-.mellodesk-portal th,.mellodesk-portal td{text-align:left;padding:10px 8px;border-bottom:1px solid #eee}
-.mellodesk-portal .mellodesk-badge{font-size:12px;padding:2px 8px;border-radius:999px;background:#f5f5f4}
-.mellodesk-portal .mellodesk-open{background:#e0f2fe}
-.mellodesk-portal .mellodesk-msg{padding:12px 14px;border-radius:10px;margin:10px 0;background:#f5f5f4}
-.mellodesk-portal .mellodesk-us{background:#f0fdfa;border-left:3px solid var(--mello)}
-.mellodesk-portal .mellodesk-meta{font-size:13px;color:#78716c;margin-bottom:4px}
-.mellodesk-portal label{display:block;margin:0 0 12px}
-.mellodesk-portal input[type=text],.mellodesk-portal input[type=email],.mellodesk-portal textarea{width:100%;padding:10px 12px;border:1px solid #d6d3d1;border-radius:8px;font:inherit}
-.mellodesk-portal button{background:var(--mello);color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;cursor:pointer}
+/* ---------- Support page: [mellodesk_support], the Support form block and My Account → Support ---------- */
+.mellodesk-portal{font-size:16px;--mello:#1f5c56;--md-tint:color-mix(in srgb,var(--mello) 8%,#fff);--md-ring:color-mix(in srgb,var(--mello) 22%,transparent);--md-muted:#6b7280;--md-line:#e5e7eb;--md-line-2:#d1d5db;--md-soft:#f9fafb;--md-r:10px;line-height:1.5;color:inherit}
+.mellodesk-portal *,.mellodesk-portal *::before,.mellodesk-portal *::after{box-sizing:border-box}
+.mellodesk-portal a{color:var(--mello)}
+.mellodesk-portal .mellodesk-ic{flex:none;width:20px;height:20px}
+.mellodesk-portal .mellodesk-ic-sm{width:16px;height:16px}
+.mellodesk-portal .mellodesk-sr,.mellodesk-portal .mellodesk-hp{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;left:-9999px}
+.mellodesk-portal .mellodesk-muted{color:var(--md-muted)}
+.mellodesk-portal .mellodesk-panel{background:#fff;border:1px solid var(--md-line);border-radius:14px}
+.mellodesk-portal p{font-size:inherit}
+.mellodesk-portal .mellodesk-row{display:flex;align-items:flex-start;gap:10px;margin:0}
+.mellodesk-portal .mellodesk-row .mellodesk-ic{color:var(--md-muted);margin-top:2px;width:18px;height:18px}
+
+/* Layout: form + side panel */
+.mellodesk-portal{container-type:inline-size;container-name:mdportal}
+.mellodesk-support{display:block}
+.mellodesk-support .mellodesk-form{max-width:680px}
+@container mdportal (min-width:820px){
+	.mellodesk-support.mellodesk-with-aside{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:48px;align-items:start}
+	.mellodesk-support.mellodesk-with-aside .mellodesk-form{max-width:none}
+	.mellodesk-aside{position:sticky;top:32px;margin-top:0!important}
+}
+
+/* Heading */
+.mellodesk-portal .mellodesk-head{margin:0 0 24px}
+.mellodesk-portal .mellodesk-title{font-size:1.5em;line-height:1.25;font-weight:600;letter-spacing:-.01em;margin:0 0 6px;padding:0;text-transform:none}
+.mellodesk-portal .mellodesk-intro{margin:0;color:var(--md-muted);font-size:1em;line-height:1.5;max-width:60ch}
+
+/* Search the help articles */
+.mellodesk-portal .mellodesk-kb{margin:0 0 8px;position:relative}
+.mellodesk-portal .mellodesk-kb-box{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border:1px solid var(--md-line-2);border-radius:var(--md-r);background:#fff;margin:0;cursor:text;transition:border-color .15s,box-shadow .15s}
+.mellodesk-portal .mellodesk-kb-box .mellodesk-ic{color:var(--md-muted)}
+.mellodesk-portal .mellodesk-kb-box:focus-within{border-color:var(--mello);box-shadow:0 0 0 3px var(--md-ring)}
+.mellodesk-portal .mellodesk-form .mellodesk-kb-input{flex:1;border:0!important;box-shadow:none!important;outline:0;padding:0!important;height:auto;min-height:0;background:transparent;font:inherit;font-size:1em;color:inherit}
+.mellodesk-portal .mellodesk-kb-out{margin-top:8px;border:1px solid var(--md-line);border-radius:var(--md-r);background:#fff;overflow:hidden}
+.mellodesk-portal .mellodesk-kb-out a{display:block;padding:10px 14px;text-decoration:none;color:inherit;border-top:1px solid var(--md-line)}
+.mellodesk-portal .mellodesk-kb-out a:first-child{border-top:0}
+.mellodesk-portal .mellodesk-kb-out a:hover{background:var(--md-soft)}
+.mellodesk-portal .mellodesk-kb-out a span{display:block;font-size:.85em;color:var(--md-muted)}
+.mellodesk-portal .mellodesk-kb-out p{margin:0;padding:10px 14px;color:var(--md-muted);font-size:.9em}
+
+/* Steps */
+.mellodesk-portal .mellodesk-step{border:0;padding:0;margin:0;min-width:0}
+.mellodesk-portal .mellodesk-kb+.mellodesk-step{padding-top:8px}
+.mellodesk-portal .mellodesk-step-head{display:flex;align-items:center;gap:10px;float:none;width:100%;margin:28px 0 14px;padding:0;font-size:1em;font-weight:600;line-height:1.4}
+.mellodesk-portal .mellodesk-num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--md-tint);color:var(--mello);font-size:.8em;font-weight:600;flex:none}
+
+/* Topics */
+.mellodesk-topic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.mellodesk-portal .mellodesk-topic{display:block;position:relative;margin:0;cursor:pointer;font-weight:400}
+.mellodesk-portal .mellodesk-topic input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+.mellodesk-topic-card{display:flex;align-items:flex-start;gap:12px;height:100%;padding:14px 14px 14px 14px;border:1px solid var(--md-line);border-radius:var(--md-r);background:#fff;transition:border-color .15s,box-shadow .15s,background .15s}
+.mellodesk-topic:hover .mellodesk-topic-card{border-color:var(--md-line-2);box-shadow:0 1px 3px rgba(17,24,39,.06)}
+.mellodesk-topic-ic{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;background:var(--md-soft);border:1px solid var(--md-line);color:#374151;flex:none}
+.mellodesk-topic-txt{flex:1;min-width:0;padding-top:1px}
+.mellodesk-topic-txt strong{display:block;font-weight:600;font-size:.95em;line-height:1.35}
+.mellodesk-topic-txt small{display:block;margin-top:2px;font-size:.84em;line-height:1.4;color:var(--md-muted)}
+.mellodesk-topic-tick{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--md-line-2);color:#fff;flex:none;margin-top:2px}
+.mellodesk-topic-tick .mellodesk-ic{width:12px;height:12px;stroke-width:2.5;opacity:0}
+.mellodesk-topic input:checked+.mellodesk-topic-card{border-color:var(--mello);box-shadow:0 0 0 1px var(--mello);background:color-mix(in srgb,var(--mello) 3%,#fff)}
+.mellodesk-topic input:checked+.mellodesk-topic-card .mellodesk-topic-ic{background:var(--md-tint);border-color:transparent;color:var(--mello)}
+.mellodesk-topic input:checked+.mellodesk-topic-card .mellodesk-topic-tick{background:var(--mello);border-color:var(--mello)}
+.mellodesk-topic input:checked+.mellodesk-topic-card .mellodesk-topic-tick .mellodesk-ic{opacity:1}
+.mellodesk-topic input:focus-visible+.mellodesk-topic-card{outline:2px solid var(--mello);outline-offset:2px}
+.mellodesk-form.mellodesk-collapsed .mellodesk-topic-grid{display:none}
+.mellodesk-portal .mellodesk-picked{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--md-line);border-radius:var(--md-r);background:var(--md-soft)}
+.mellodesk-portal .mellodesk-picked[hidden]{display:none}
+.mellodesk-picked-ic{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:var(--md-tint);color:var(--mello);flex:none}
+.mellodesk-picked-ic:empty{display:none}
+.mellodesk-picked-txt{flex:1;font-weight:600;font-size:.95em}
+.mellodesk-portal .mellodesk-link{background:none!important;border:0;padding:4px 2px;margin:0;color:var(--mello)!important;font:inherit;font-size:.9em;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:3px;box-shadow:none;min-height:0;height:auto;text-transform:none;letter-spacing:0}
+
+/* Fields */
+.mellodesk-fields{display:flex;flex-wrap:wrap;gap:0 16px}
+.mellodesk-field{flex:1 1 100%;margin:0 0 18px;min-width:0;border:0;padding:0}
+.mellodesk-field.mellodesk-half{flex:1 1 calc(50% - 8px);min-width:220px}
+.mellodesk-field[hidden]{display:none!important}
+.mellodesk-portal .mellodesk-label{display:flex;align-items:baseline;gap:8px;margin:0 0 6px;padding:0;font-size:.9em;font-weight:500;line-height:1.4;float:none}
+.mellodesk-portal .mellodesk-opt{font-size:.8em;font-weight:400;color:var(--md-muted)}
+.mellodesk-portal .mellodesk-sub-h{font-size:1em;font-weight:600;margin:8px 0 2px}
+.mellodesk-field>p{margin:0;color:var(--md-muted)}
+.mellodesk-portal .mellodesk-form input[type=text],.mellodesk-portal .mellodesk-form input[type=email],.mellodesk-portal .mellodesk-form input[type=tel],.mellodesk-portal .mellodesk-form input[type=number],.mellodesk-portal .mellodesk-form input[type=url],.mellodesk-portal .mellodesk-form input[type=date],.mellodesk-portal .mellodesk-form select,.mellodesk-portal .mellodesk-form textarea{display:block;width:100%;max-width:none;min-height:44px;height:auto;margin:0;padding:10px 12px;border:1px solid var(--md-line-2);border-radius:8px;background:#fff;color:inherit;font:inherit;font-size:1em;line-height:1.4;box-shadow:0 1px 2px rgba(17,24,39,.04);transition:border-color .15s,box-shadow .15s}
+.mellodesk-portal .mellodesk-form textarea{min-height:140px;resize:vertical}
+.mellodesk-portal .mellodesk-form select{appearance:none;-webkit-appearance:none;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
+.mellodesk-portal .mellodesk-form ::placeholder{color:#9ca3af;opacity:1}
+.mellodesk-portal .mellodesk-form input:focus,.mellodesk-portal .mellodesk-form select:focus,.mellodesk-portal .mellodesk-form textarea:focus{outline:none;border-color:var(--mello);box-shadow:0 0 0 3px var(--md-ring)}
+.mellodesk-portal .mellodesk-form.mellodesk-tried :invalid:not(fieldset){border-color:#dc2626}
+.mellodesk-portal .mellodesk-form.mellodesk-tried :invalid:not(fieldset):focus{box-shadow:0 0 0 3px rgba(220,38,38,.18)}
+.mellodesk-portal .mellodesk-choice{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-weight:400;cursor:pointer}
+.mellodesk-portal .mellodesk-choice input{width:18px;height:18px;margin:0;accent-color:var(--mello)}
+.mellodesk-portal .mellodesk-help{display:block;margin-top:6px;color:var(--md-muted);font-size:.84em}
+
+/* Files */
+.mellodesk-portal .mellodesk-drop{position:relative;display:flex;align-items:center;gap:14px;margin:0;padding:16px 18px;border:1px dashed var(--md-line-2);border-radius:var(--md-r);background:var(--md-soft);cursor:pointer;font-weight:400;transition:border-color .15s,background .15s}
+.mellodesk-portal .mellodesk-drop .mellodesk-ic{color:var(--md-muted);width:22px;height:22px}
+.mellodesk-portal .mellodesk-drop:hover,.mellodesk-portal .mellodesk-drop.is-over{border-color:var(--mello);background:var(--md-tint)}
+.mellodesk-portal .mellodesk-drop:focus-within{border-color:var(--mello);box-shadow:0 0 0 3px var(--md-ring)}
+.mellodesk-drop-txt{font-size:.92em}
+.mellodesk-drop-txt strong{color:var(--mello);font-weight:600}
+.mellodesk-drop-txt small{display:block;color:var(--md-muted);font-size:.82em;margin-top:1px}
+.mellodesk-portal .mellodesk-file-input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.mellodesk-portal .mellodesk-file-list{list-style:none;margin:8px 0 0;padding:0}
+.mellodesk-portal .mellodesk-file-list li{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;border:1px solid var(--md-line);border-radius:8px;margin:0 0 6px;font-size:.9em;background:#fff}
+.mellodesk-file-list li .mellodesk-ic{color:var(--md-muted)}
+.mellodesk-file-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mellodesk-file-size{color:var(--md-muted);font-size:.82em}
+.mellodesk-portal .mellodesk-file-x{background:transparent!important;border:0!important;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;min-height:0;padding:0;margin:0;border:0;border-radius:6px;background:transparent;color:var(--md-muted);cursor:pointer;box-shadow:none}
+.mellodesk-portal .mellodesk-file-x:hover{background:#f3f4f6;color:#111827}
+
+/* Order status, suggestions, errors */
+.mellodesk-status{margin:16px 0 0}
+.mellodesk-status-card{padding:16px 18px;border:1px solid var(--md-line);border-radius:var(--md-r);background:var(--md-soft)}
+.mellodesk-portal .mellodesk-status-card strong{display:block;font-size:1em;font-weight:600;line-height:1.4}
+.mellodesk-track .mellodesk-help{margin:2px 0 12px}
+.mellodesk-track-row{display:flex;flex-wrap:wrap;gap:8px}
+.mellodesk-portal .mellodesk-track-row input{flex:1 1 160px;min-height:40px!important;margin:0}
+.mellodesk-portal .mellodesk-track-row .mellodesk-check{margin-top:0!important;min-height:40px}
+.mellodesk-track-result{margin-top:14px;padding-top:14px;border-top:1px solid var(--md-line)}
+.mellodesk-check-out .mellodesk-err{margin:10px 0 0;font-size:.9em}
+.mellodesk-steps{list-style:none;padding:0;margin:14px 0 10px;display:flex;gap:0}
+.mellodesk-steps li{flex:1;position:relative;padding-top:18px;font-size:.84em;color:var(--md-muted);text-align:left}
+.mellodesk-steps li::before{content:"";position:absolute;top:4px;left:0;right:0;height:2px;background:var(--md-line)}
+.mellodesk-steps li::after{content:"";position:absolute;top:0;left:0;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--md-line-2)}
+.mellodesk-steps li.is-done{color:inherit}
+.mellodesk-steps li.is-done::before{background:var(--mello)}
+.mellodesk-steps li.is-done::after{background:var(--mello);border-color:var(--mello)}
+.mellodesk-steps small{display:block;color:var(--md-muted)}
+.mellodesk-suggest{margin:0 0 18px;padding:12px 16px;border:1px solid var(--md-line);border-left:3px solid var(--mello);border-radius:8px;background:var(--md-soft);font-size:.92em}
+.mellodesk-suggest strong{font-weight:600}
+.mellodesk-suggest ul{margin:6px 0 0;padding-left:18px}
+.mellodesk-portal .mellodesk-error{margin:0 0 16px;padding:10px 14px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:.92em}
+.mellodesk-err{color:#b91c1c}
+
+/* Buttons */
+.mellodesk-portal .mellodesk-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px;margin:6px 0 0}
+.mellodesk-portal .mellodesk-actions[hidden]{display:none}
+.mellodesk-portal .mellodesk-btn,.mellodesk-portal .mellodesk-form .mellodesk-check{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;height:auto;margin:0;padding:0 20px;border:1px solid var(--mello)!important;border-radius:8px!important;background:var(--mello)!important;color:#fff!important;font:inherit;font-size:.95em;font-weight:600;line-height:1.2;letter-spacing:0;text-transform:none;text-decoration:none;cursor:pointer;box-shadow:0 1px 2px rgba(17,24,39,.08);transition:filter .15s}
+.mellodesk-portal .mellodesk-btn:hover{filter:brightness(.92);color:#fff!important}
+.mellodesk-portal .mellodesk-btn:focus-visible{outline:2px solid var(--mello);outline-offset:2px}
+.mellodesk-portal .mellodesk-btn:disabled{opacity:.6;cursor:default;filter:none}
+.mellodesk-portal .mellodesk-btn-ghost,.mellodesk-portal .mellodesk-form .mellodesk-check{background:#fff!important;color:#1f2937!important;border-color:var(--md-line-2)!important;box-shadow:none}
+.mellodesk-portal .mellodesk-btn-ghost:hover,.mellodesk-portal .mellodesk-form .mellodesk-check:hover{background:var(--md-soft)!important;filter:none}
+.mellodesk-portal .mellodesk-form .mellodesk-check{color:var(--mello)!important;min-height:38px;padding:0 14px;font-size:.9em;margin-top:8px}
+.mellodesk-portal .mellodesk-fine{color:var(--md-muted);font-size:.86em}
+
+/* Side panel */
+.mellodesk-aside{margin-top:40px;border:1px solid var(--md-line);border-radius:14px;background:var(--md-soft);padding:4px 20px}
+.mellodesk-box{padding:16px 0;border-top:1px solid var(--md-line);font-size:.92em}
+.mellodesk-box:first-child{border-top:0}
+.mellodesk-portal .mellodesk-box p{margin:0}
+.mellodesk-portal .mellodesk-box p+p{margin-top:10px}
+.mellodesk-portal .mellodesk-box-h{font-size:.92em;font-weight:600;margin:0 0 8px;padding:0;letter-spacing:0;text-transform:none}
+.mellodesk-online{display:flex;align-items:center;gap:10px;font-weight:500}
+.mellodesk-dot{width:8px;height:8px;border-radius:50%;background:#9ca3af;flex:none;margin:0 5px}
+.mellodesk-dot.is-on{background:#16a34a;box-shadow:0 0 0 4px rgba(22,163,74,.15)}
+.mellodesk-portal .mellodesk-req-list,.mellodesk-portal .mellodesk-art-list{list-style:none;margin:0;padding:0}
+.mellodesk-portal .mellodesk-req-list li{margin:0;padding:0}
+.mellodesk-portal .mellodesk-req-list a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:8px 0;text-decoration:none;color:inherit}
+.mellodesk-portal .mellodesk-req-list a:hover .mellodesk-req-sub{color:var(--mello)}
+.mellodesk-req-sub{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mellodesk-req-meta{grid-row:2;font-size:.8em;color:var(--md-muted)}
+.mellodesk-req-list .mellodesk-pill{grid-row:1/span 2;align-self:center}
+.mellodesk-portal .mellodesk-panel.mellodesk-req-list{padding:4px 18px}
+.mellodesk-portal .mellodesk-panel.mellodesk-req-list li+li a{border-top:1px solid var(--md-line)}
+.mellodesk-portal .mellodesk-panel.mellodesk-req-list a{padding:12px 0}
+.mellodesk-portal .mellodesk-art-list li{margin:0;padding:5px 0}
+.mellodesk-portal .mellodesk-art-list a{color:inherit;text-decoration:none}
+.mellodesk-portal .mellodesk-art-list a:hover{color:var(--mello);text-decoration:underline;text-underline-offset:3px}
+.mellodesk-portal .mellodesk-more{display:inline-flex;align-items:center;gap:4px;margin-top:8px;font-weight:500;font-size:.9em;text-decoration:none}
+.mellodesk-portal .mellodesk-more:hover{text-decoration:underline;text-underline-offset:3px}
+.mellodesk-requests{margin:0 0 32px}
+.mellodesk-pill{display:inline-block;padding:2px 9px;border-radius:999px;background:#f3f4f6;color:#4b5563;font-size:.75em;font-weight:500;line-height:1.5;white-space:nowrap}
+.mellodesk-pill.is-open{background:var(--md-tint);color:var(--mello)}
+
+/* Thanks */
+.mellodesk-portal .mellodesk-thanks{max-width:560px;padding:32px}
+.mellodesk-thanks-ic{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--md-tint);color:var(--mello);margin-bottom:16px}
+.mellodesk-thanks-ic .mellodesk-ic{width:22px;height:22px;stroke-width:2.25}
+.mellodesk-portal .mellodesk-thanks p{margin:0 0 8px}
+.mellodesk-ref{font-weight:500;color:var(--md-muted);font-size:1.1em}
+.mellodesk-thanks-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+
+/* A conversation */
+.mellodesk-portal .mellodesk-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 16px;font-size:.9em;font-weight:500;text-decoration:none;color:var(--md-muted)}
+.mellodesk-portal .mellodesk-back:hover{color:var(--mello)}
+.mellodesk-thread-head{margin:0 0 20px}
+.mellodesk-thread-head .mellodesk-pill{margin-left:6px}
+.mellodesk-thread{display:flex;flex-direction:column;gap:12px;max-width:760px}
+.mellodesk-msg{padding:16px 18px;border:1px solid var(--md-line);border-radius:12px;background:#fff}
+.mellodesk-msg.is-us{background:color-mix(in srgb,var(--mello) 3%,#fff);border-color:color-mix(in srgb,var(--mello) 18%,#fff)}
+.mellodesk-msg header{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:.92em}
+.mellodesk-msg header time{margin-left:auto;color:var(--md-muted);font-size:.82em}
+.mellodesk-avatar{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#f3f4f6;color:#374151;font-size:.8em;font-weight:600}
+.mellodesk-msg.is-us .mellodesk-avatar{background:var(--md-tint);color:var(--mello)}
+.mellodesk-msg-body>:first-child{margin-top:0}
+.mellodesk-msg-body>:last-child{margin-bottom:0}
+.mellodesk-portal .mellodesk-msg-files{list-style:none;margin:10px 0 0;padding:0;font-size:.9em}
+.mellodesk-msg-files li{display:flex;align-items:center;gap:6px;margin:4px 0}
+.mellodesk-msg-files .mellodesk-ic{color:var(--md-muted)}
+.mellodesk-portal .mellodesk-reply{max-width:760px;margin-top:24px}
+.mellodesk-portal .mellodesk-note{padding:12px 16px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;margin:0 0 16px}
+.mellodesk-portal .mellodesk-note.is-err{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+.mellodesk-signin{padding:24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.mellodesk-signin p{margin:0}
+
+@container mdportal (max-width:560px){
+	.mellodesk-topic-grid{grid-template-columns:1fr}
+	.mellodesk-field.mellodesk-half{flex-basis:100%}
+	.mellodesk-portal .mellodesk-actions .mellodesk-btn{width:100%}
+	.mellodesk-portal .mellodesk-thanks{padding:24px}
+}

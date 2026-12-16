@@ -15,6 +15,11 @@ class Uploads {
 		return self::take( $r->get_file_params(), true );
 	}
 
+	/** Files from a plain form post ($_FILES), same rules as the widget. */
+	public static function from_files( array $files ) {
+		return self::take( $files, true );
+	}
+
 	/** Files a teammate attached. */
 	public static function from_admin( \WP_REST_Request $r ) {
 		return self::take( $r->get_file_params(), false );

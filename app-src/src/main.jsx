@@ -1,7 +1,7 @@
 import './styles.css';
 import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { bootStore, match, useRoute } from './lib/core';
+import { bootStore, match, navigate, useRoute } from './lib/core';
 import Shell from './shell/Shell';
 import { ConfirmProvider, Empty, Toasts, Button } from './ui';
 import { Compass } from 'lucide-react';
@@ -18,6 +18,7 @@ import { ArticlesList, ArticleEditor, Categories, SavedRepliesPage } from './pag
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 import Me from './pages/Me';
+import Setup from './pages/Setup';
 
 // [pattern, page, area, wide]
 const ROUTES = [
@@ -38,6 +39,7 @@ const ROUTES = [
   ['/settings', Settings, 'manage'],
   ['/settings/:tab', Settings, 'manage'],
   ['/me', Me, 'support'],
+  ['/setup', Setup, 'manage'],
 ];
 
 function NoAccess() {
@@ -56,7 +58,7 @@ function NotFound() {
   );
 }
 
-const TITLES = { conversations: 'Inbox', chats: 'Live chat', customers: 'Customers', docs: 'Help docs', reports: 'Reports', settings: 'Settings', me: 'My settings' };
+const TITLES = { conversations: 'Inbox', chats: 'Live chat', customers: 'Customers', docs: 'Help docs', reports: 'Reports', settings: 'Settings', me: 'My settings', setup: 'Quick setup' };
 
 function App() {
   const route = useRoute();
@@ -80,6 +82,15 @@ function App() {
     const waiting = (counts.reply || 0) + (counts.chats || 0);
     document.title = `${waiting ? `(${waiting}) ` : ''}${TITLES[part] || 'Mello Desk'} ‹ Mello Desk`;
   }, [route.path, boot.counts]);
+  // First visit of a manager with must-have steps left: start on Quick setup (once).
+  useEffect(() => {
+    const st = boot.setup;
+    if (!can.manage || !st || st.seen || !st.essential_left) return;
+    if (route.path !== '/' && route.path !== '/conversations') return;
+    bootStore.set((x) => ({ ...x, setup: { ...x.setup, seen: true } }));
+    navigate('/setup', { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <Shell wide={wide}>
       <Page key={route.href} params={params} query={route.query} />

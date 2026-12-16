@@ -4,7 +4,7 @@ Tags: helpdesk, live chat, support ticket, shared inbox, woocommerce
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,6 +13,20 @@ A shared inbox for support email, live chat and contact forms, with a help cente
 == Description ==
 
 Mello Desk turns your WordPress site into a help desk. Emails, chats and contact form messages land in one shared inbox, your team answers from WordPress, and customers get replies by email or right in the chat. It runs on your own site, with no account to create.
+
+= Quick setup =
+
+* A checklist of what support needs to work, checked live: support address, sending, receiving, the support page, background jobs, and a one-click test that sends a ticket through the form, answers it and checks that the reply email goes out.
+* If something stops working later (the mailbox disconnects, replies fail, jobs stall), it shows up there and as a dot in the menu.
+
+= Support form you build yourself =
+
+* Customers first pick what they need help with (topics you choose, with icons). Each topic shows its own fields and can assign a teammate, add a tag and set the priority.
+* 20 field types: name, email, subject, message, order, product, files, text, long text, phone, number, link, date, dropdown, choose one, checkboxes, agree checkbox, hidden value, heading and text block. Required, half width, help text, placeholder, fill from the page address.
+* Answers go to the ticket, a conversation field, or the customer's profile (phone or a customer field).
+* With WooCommerce, signed-in customers pick their order from a list and then the product; "Where is my order?" shows the status and tracking before they write.
+* Help articles are suggested while the customer types the subject.
+* One form everywhere: the support page Mello Desk creates (only if your site has none), the "Support form" block, the `[mellodesk_support]` shortcode, My Account and the help widget.
 
 = Shared inbox =
 
@@ -137,12 +151,26 @@ Conversations and customers are stored in your WordPress database, and files in 
 
 == Changelog ==
 
+= 1.1.0 =
+* New: Quick setup checklist with live checks, a test email and a whole-way test.
+* New: support form builder with topics, routing per topic, 20 field types, WooCommerce order and product pickers, order status first, article suggestions and a live preview.
+* New: "Support form" block. The help widget, the shortcode and My Account use the same form.
+* New: a support page is created on activation when the site has none; an existing support page is never changed without asking.
+* New: a clean, professional support page: topic cards with icons and short descriptions, two simple steps, help-article search, drag-and-drop files, and a side panel with your reply time, office hours, the customer's past requests and popular answers.
+* Fix: Reports "Open conversations" counted every conversation that was not closed and could go below zero.
+* The customer's past requests and the thank-you page show details only to the signed-in account that opened the request.
+* Fix: exporting customers to CSV no longer runs out of memory on stores with thousands of customers.
+* Email to your support mailbox now arrives within a minute while MelloDesk is open, even when the site has no visitors.
+
 = 1.0.0 =
 * First release on WordPress.org.
 * Uses Action Scheduler 4.2.0; requires WordPress 6.9.
 * My Account → Support lists only conversations the signed-in customer opened themselves.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Quick setup checklist and a support form you can build yourself.
 
 = 1.0.0 =
 First release.

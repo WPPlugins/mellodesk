@@ -1,3 +1,4 @@
+import SupportForm from './SupportForm';
 import { useEffect, useState } from 'react';
 import { Check, ExternalLink, Plus, RefreshCcw, Send, Trash2, UserPlus, X, Sparkles, Play, Database, Pencil, Upload, RotateCcw, MessageSquareText } from 'lucide-react';
 import EmailPreview from '../ui/EmailPreview';
@@ -17,7 +18,7 @@ const TABS = {
   fields: ['Custom fields', 'Extra details you track on conversations and customers.'],
   tags: ['Tags', 'Tags group conversations and customers. Rename, color or delete them here.'],
   widget: ['Live chat & widget', 'A help button on your site: search answers, send a message, or chat live.'],
-  forms: ['Contact form & portal', 'A contact form and a “my conversations” page for logged-in customers.'],
+  forms: ['Support form', 'The form customers use to open a ticket: on your support page, in the block, My Account and the help widget.'],
   team: ['Team', 'Who can use the inbox, and who can change settings.'],
   woo: ['WooCommerce', 'Customers and orders from your store.'],
   'self-service': ['Customer self-service', 'Customers track their orders themselves in the help widget.'],
@@ -522,7 +523,7 @@ export default function Settings({ params }) {
   };
   const sec = { v, has: d.has, set, clear };
   const driver = v.driver || 'wp_mail';
-  const saveBar = !['team', 'tags'].includes(tab);
+  const saveBar = !['team', 'tags', 'forms'].includes(tab);
 
   return (
     <>
@@ -787,12 +788,10 @@ export default function Settings({ params }) {
         </div>
       )}
 
+      {tab === 'forms' && <SupportForm />}
+
       {tab === 'forms' && (
         <Card>
-          <Section title="Contact form" text="Put this shortcode on any page. Messages become conversations.">
-            <CopyField value="[mellodesk_support]" hint="Logged-in customers also see their past conversations and can reply right there." />
-            {d.woo.active && <p className="m-small">WooCommerce: customers also get a “Support” tab in My Account.</p>}
-          </Section>
           <Section title="Help center" text="Your public articles on a page, with search and categories.">
             {d.urls.docs ? (
               <>

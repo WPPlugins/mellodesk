@@ -25,6 +25,10 @@ class Install {
 			add_option( 'mellodesk_starter', time() );
 			self::starter_content();
 		}
+		if ( ! get_option( 'mellodesk_support_page_tried' ) ) {
+			add_option( 'mellodesk_support_page_tried', time() );
+			Support\Form::maybe_create_page(); // only when the site has no support page of its own
+		}
 		update_option( 'mellodesk_flush_rewrite', 1 );
 		delete_transient( 'mellodesk_recurring_ok' );
 	}
@@ -50,6 +54,10 @@ class Install {
 	}
 
 	public static function maybe_upgrade() {
+		if ( get_option( 'mellodesk_version' ) !== MELLODESK_VERSION ) {
+			update_option( 'mellodesk_version', MELLODESK_VERSION );
+			update_option( 'mellodesk_flush_rewrite', 1 ); // a new version may change addresses (e.g. 1.1.0: /support is a page, not an endpoint)
+		}
 		if ( get_option( 'mellodesk_db_version' ) !== MELLODESK_DB_VERSION ) {
 			self::activate();
 			return;

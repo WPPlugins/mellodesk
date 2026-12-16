@@ -76,7 +76,7 @@ class Docs {
 				echo '<nav class="mellodesk-crumbs"><a href="' . esc_url( $base ) . '">Help center</a>' . ( $category ? ' › <a href="' . esc_url( add_query_arg( 'topic', $category->slug, $base ) ) . '">' . esc_html( $category->name ) . '</a>' : '' ) . '</nav>';
 				echo '<article class="mellodesk-article"><h1>' . esc_html( $row->title ) . '</h1>' . wp_kses_post( Knowledge::render( $row->body ) ) . '</article>';
 				echo '<div class="mellodesk-vote" data-id="' . (int) $row->id . '" data-root="' . esc_url( rest_url( 'mellodesk/v1/widget' ) ) . '">Was this helpful? <button type="button" data-v="1">Yes</button> <button type="button" data-v="0">No</button></div>';
-				wp_enqueue_script( 'mellodesk-docs', MELLODESK_URL . 'assets/public/docs.js', array(), MELLODESK_VERSION, true );
+				wp_enqueue_script( 'mellodesk-docs', MELLODESK_URL . 'assets/public/docs.js', array(), Form::ver( 'assets/public/docs.js' ), true );
 			}
 		} elseif ( $q !== '' ) {
 			$hits = Knowledge::search( $q, 20, true );
@@ -123,6 +123,6 @@ class Docs {
 	}
 
 	private static function style() {
-		wp_enqueue_style( 'mellodesk-frontend', MELLODESK_URL . 'assets/public/frontend.css', array(), MELLODESK_VERSION );
+		wp_enqueue_style( 'mellodesk-frontend', MELLODESK_URL . 'assets/public/frontend.css', array(), Form::ver( 'assets/public/frontend.css' ) );
 	}
 }

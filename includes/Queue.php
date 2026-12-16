@@ -16,6 +16,7 @@ class Queue {
 		add_action( 'mellodesk_hourly', array( __CLASS__, 'hourly' ) );
 		add_action( 'mellodesk_import', array( 'MelloDesk\\Crm\\Import', 'run' ) );
 		add_action( 'mellodesk_woo_backfill', array( 'MelloDesk\\Crm\\Woo', 'backfill' ) );
+		add_action( 'mellodesk_setup_roundtrip', array( 'MelloDesk\\Setup', 'roundtrip_job' ), 10, 2 );
 		add_action( 'init', array( __CLASS__, 'ensure_recurring' ), 20 );
 	}
 

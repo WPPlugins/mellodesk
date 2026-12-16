@@ -14,6 +14,9 @@ defined( 'ABSPATH' ) || exit;
  */
 class Desk {
 
+	/** True while Quick setup runs its test ticket: no assignment, no auto reply, nobody notified. */
+	public static $quiet = false;
+
 	const EVENTS = array(
 		'ticket_created'   => 'A new conversation starts',
 		'customer_replied' => 'The customer replies',
@@ -72,9 +75,11 @@ class Desk {
 			self::event( 'reopened', $t->id, array( 'count' => (int) $t->reopen_count ) );
 		}
 		if ( $is_new ) {
-			Router::route( $t );
-			if ( $t->channel !== 'chat' ) {
-				AutoReply::maybe( Tickets::get( $t->id ) );
+			if ( ! self::$quiet ) {
+				Router::route( $t );
+				if ( $t->channel !== 'chat' ) {
+					AutoReply::maybe( Tickets::get( $t->id ) );
+				}
 			}
 			self::event( 'ticket_created', $t->id, array( 'channel' => $t->channel ) );
 			if ( $t->channel === 'chat' ) {

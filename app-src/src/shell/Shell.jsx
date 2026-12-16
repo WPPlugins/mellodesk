@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Bell, BookOpen, BarChart3, CircleHelp, FileText, FolderTree, Inbox, LogOut, MessageSquareText, MessagesSquare, Plus, RefreshCw, Search,
   SlidersHorizontal, Users, Workflow, Menu as MenuIcon, X, User, UserPlus, MessageCircle, PenLine, AlertTriangle, Clock, Archive, ShieldAlert, Layers,
-  Crown, Upload, Maximize2, Minimize2, Megaphone as NoticeIcon, Frown, Ban, Zap, Hand, ExternalLink, Mail, Reply, Timer, Star, Tag, ListChecks, Users2, Bot, Gauge, Store, Wrench, CalendarClock, Sparkles, ShieldCheck, FlaskConical, GraduationCap, NotebookPen, Database, ShoppingBag, Megaphone, Radio, PhoneMissed, Palette,
+  Crown, Upload, Maximize2, Minimize2, Megaphone as NoticeIcon, Frown, Ban, Zap, Hand, ExternalLink, Mail, Reply, Timer, Star, Tag, ListChecks, Users2, Bot, Gauge, Store, Wrench, CalendarClock, Rocket, Sparkles, ShieldCheck, FlaskConical, GraduationCap, NotebookPen, Database, ShoppingBag, Megaphone, Radio, PhoneMissed, Palette,
 } from 'lucide-react';
 import { lastList } from '../pages/Inbox';
 import { api, bootStore, navigate, tick, toastError, toast, useDebounced, useRoute } from '../lib/core';
@@ -90,6 +90,19 @@ function navFor(section, b, route) {
         title: 'Reports',
         groups: [{ items: [{ to: '/reports', label: 'Overview', icon: BarChart3, exact: true }] }],
       };
+    case 'setup':
+      return {
+        title: 'Quick setup',
+        groups: [
+          {
+            items: [
+              { to: '/setup', label: 'Checklist', icon: ListChecks, exact: true },
+              { to: '/settings/forms', label: 'Support form', icon: FileText },
+              { to: '/settings/mailbox', label: 'Mailbox & email', icon: Mail },
+            ],
+          },
+        ],
+      };
     case 'settings':
       return {
         title: 'Settings',
@@ -112,7 +125,7 @@ function navFor(section, b, route) {
             items: [
               { to: '/settings/widget', label: 'Live chat & widget', icon: MessageCircle },
               { to: '/settings/self-service', label: 'Customer self-service', icon: ShoppingBag },
-              { to: '/settings/forms', label: 'Contact form & portal', icon: FileText },
+              { to: '/settings/forms', label: 'Support form', icon: FileText },
             ],
           },
           {
@@ -187,11 +200,16 @@ function Rail({ section }) {
     { key: 'docs', to: '/docs', icon: BookOpen, label: 'Help docs' },
     { key: 'reports', to: '/reports', icon: BarChart3, label: 'Reports' },
   ].filter(Boolean);
-  const bottom = [can.manage && { key: 'settings', to: '/settings/mailbox', icon: SlidersHorizontal, label: 'Settings' }].filter(Boolean);
+  const setup = b.setup || {};
+  const bottom = [
+    can.manage && { key: 'setup', to: '/setup', icon: Rocket, label: setup.issues ? `Quick setup: ${setup.issues} to fix` : setup.essential_left ? `Quick setup: ${setup.essential_left} steps left` : 'Quick setup', dot: (setup.issues || 0) > 0, warn: !setup.issues && (setup.essential_left || 0) > 0 },
+    can.manage && { key: 'settings', to: '/settings/mailbox', icon: SlidersHorizontal, label: 'Settings' },
+  ].filter(Boolean);
   const item = (it) => (
     <Link key={it.key} to={it.to} className={cx('m-rail-item', section === it.key && 'is-active')} aria-label={it.label} data-tip={it.label}>
       <it.icon size={21} strokeWidth={1.8} />
       {it.dot && <i className="m-rail-dot" />}
+      {it.warn && <i className="m-rail-dot m-rail-dot-amber" />}
     </Link>
   );
   return (
@@ -502,7 +520,7 @@ function usePing() {
     const run = () => {
       if (document.hidden) return;
       api('/ping', { method: 'POST', body: { team: n++ % 3 === 0 } })
-        .then((d) => bootStore.set((x) => ({ ...x, counts: d.counts, unread: d.unread, mail_problem: d.mail_problem, ...(d.team ? { team: d.team } : {}) })))
+        .then((d) => bootStore.set((x) => ({ ...x, counts: d.counts, unread: d.unread, mail_problem: d.mail_problem, ...(d.setup ? { setup: d.setup } : {}), ...(d.team ? { team: d.team } : {}) })))
         .catch(() => {});
     };
     const iv = setInterval(run, 20000);

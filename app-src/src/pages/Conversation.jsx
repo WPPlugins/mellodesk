@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, Archive, ArrowLeft, Ban, BookOpen, ChevronDown, ChevronLeft, ChevronRight, Clock, Copy, CornerUpRight, Crown, ExternalLink, Eye,
   FileText, Flag, GitMerge, Link2, Loader2, Mail, MessageCircle, MoreHorizontal, Paperclip, PenLine, RefreshCw, Send, Sparkles, StickyNote, Tag, Trash2,
@@ -755,6 +755,26 @@ function Sidebar({ data, onChange, reload }) {
           )}
         </dl>
       </div>
+
+      {((t.fields || {})._topic || ((t.fields || {})._form || []).length > 0) && (
+        <div className="m-side-card m-form-answers">
+          <h3>From the support form</h3>
+          <dl className="m-mini-rows">
+            {(t.fields || {})._topic && (
+              <>
+                <dt>Topic</dt>
+                <dd>{t.fields._topic}</dd>
+              </>
+            )}
+            {((t.fields || {})._form || []).map((a, i) => (
+              <Fragment key={i}>
+                <dt>{a.label}</dt>
+                <dd style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{/^https?:\/\//.test(a.value) ? <a href={a.value} target="_blank" rel="noopener noreferrer">{a.value}</a> : a.value}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        </div>
+      )}
 
       {fields.length > 0 && (
         <div className="m-side-card">

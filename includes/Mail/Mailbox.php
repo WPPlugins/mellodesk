@@ -20,6 +20,17 @@ class Mailbox {
 
 	const STATE = 'mellodesk_mailbox_state';
 
+	/**
+	 * Google, Yahoo and Apple show app passwords in groups ("abcd efgh ijkl mnop") and people paste them
+	 * that way. Remove the spaces only when what is left looks like such an app password (16 letters),
+	 * so a normal password that really contains a space is left alone. Spaces around any password go.
+	 */
+	public static function clean_pass( $pass ) {
+		$pass  = trim( (string) $pass );
+		$joint = (string) preg_replace( '/[\s\x{00A0}\x{2000}-\x{200B}\x{202F}\x{3000}\x{FEFF}]+/u', '', $pass );
+		return preg_match( '/^[a-zA-Z]{16}$/', $joint ) ? $joint : $pass;
+	}
+
 	public static function mode() {
 		$m = Settings::get( 'mailbox_mode', 'webhook' );
 		return in_array( $m, array( 'webhook', 'imap', 'oauth' ), true ) ? $m : 'webhook';

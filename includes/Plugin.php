@@ -13,6 +13,7 @@ class Plugin {
 		Crm\Woo::hooks();
 		Support\Portal::hooks();
 		Support\Docs::hooks();
+		Support\Form::hooks();
 		Support\Widget::hooks();
 		Support\Notify::hooks();
 		Mail\OAuth::hooks();

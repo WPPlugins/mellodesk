@@ -36,6 +36,7 @@ class Chat {
 		$r( 'GET', '/article/(?P<id>\d+)', 'article' );
 		$r( 'POST', '/article/(?P<id>\d+)/vote', 'vote' );
 		$r( 'POST', '/contact', 'contact' );
+		$r( 'GET', '/my-orders', 'my_orders' );
 		$r( 'POST', '/chat/start', 'start' );
 		$r( 'GET', '/chat/poll', 'poll', $chat );
 		$r( 'POST', '/chat/send', 'send', $chat );
@@ -159,6 +160,7 @@ class Chat {
 			'track'        => class_exists( 'WooCommerce' ) && (bool) Settings::get( 'self_track', 1 ),
 			'banner'       => '',
 			'chat_files'   => true,
+			'form'         => Form::public_schema(),
 		);
 	}
 
@@ -190,7 +192,7 @@ class Chat {
 			? Knowledge::search( $q, 8, true )
 			: $wpdb->get_results( $wpdb->prepare( "SELECT id, title, slug, body FROM %i WHERE status = 'published' AND visibility = 'public' ORDER BY views DESC, used_count DESC, id DESC LIMIT 6", Db::t( 'kb_articles' ) ) );
 		return array( 'articles' => array_map( function ( $a ) {
-			return array( 'id' => (int) $a->id, 'title' => $a->title, 'excerpt' => Knowledge::excerpt( $a->body, 120 ) );
+			return array( 'id' => (int) $a->id, 'title' => $a->title, 'excerpt' => Knowledge::excerpt( $a->body, 120 ), 'url' => Docs::article_url( $a ) );
 		}, $rows ) );
 	}
 
@@ -223,6 +225,11 @@ class Chat {
 		return array( 'ok' => true );
 	}
 
+	/** The signed-in customer's own orders, for the order picker. */
+	public static function my_orders() {
+		return array( 'orders' => Form::my_orders() );
+	}
+
 	/* ---------- Contact form ---------- */
 
 	public static function contact( \WP_REST_Request $r ) {
@@ -230,30 +237,20 @@ class Chat {
 			return array( 'ok' => true, 'reference' => '' );
 		}
 		self::limit( 'contact', 5, 10 );
-		$email = sanitize_email( (string) $r->get_param( 'email' ) );
-		$msg   = sanitize_textarea_field( (string) $r->get_param( 'message' ) );
-		if ( ! is_email( $email ) ) {
-			throw new \RuntimeException( 'Please enter a valid email address.' );
+		// The widget sends the same support form: fixed fields by name, the owner's own fields in f[].
+		$values = array();
+		foreach ( (array) $r->get_param( 'f' ) as $k => $v ) {
+			$values[ sanitize_key( $k ) ] = is_array( $v ) ? array_map( 'sanitize_text_field', array_map( 'strval', $v ) ) : sanitize_textarea_field( (string) $v );
 		}
-		if ( trim( $msg ) === '' ) {
-			throw new \RuntimeException( 'Please write your message.' );
+		foreach ( array( 'name', 'email', 'subject', 'message', 'order', 'product' ) as $k ) {
+			if ( $r->get_param( $k ) !== null ) {
+				$values[ $k ] = sanitize_textarea_field( (string) $r->get_param( $k ) );
+			}
 		}
-		$files = Uploads::from_request( $r );
-		$t     = Inbox::receive( array(
-			'email'       => $email,
-			'name'        => sanitize_text_field( (string) $r->get_param( 'name' ) ),
-			'subject'     => sanitize_text_field( (string) $r->get_param( 'subject' ) ),
-			'body'        => $msg,
-			'order_ref'   => sanitize_text_field( (string) $r->get_param( 'order' ) ),
-			'page_url'    => esc_url_raw( (string) $r->get_param( 'page' ) ),
-			'channel'     => 'form',
-			'attachments' => $files,
-			'force_new'   => true,
-		) );
-		if ( ! $t ) {
-			throw new \RuntimeException( 'We could not take this message. Please email us instead.' );
-		}
-		return array( 'ok' => true, 'reference' => '#' . $t->id );
+		$values['topic'] = sanitize_key( (string) $r->get_param( 'topic' ) );
+		$values['page']  = esc_url_raw( (string) $r->get_param( 'page' ) );
+		$res = Form::submit( $values, $r->get_file_params(), 'widget' );
+		return array( 'ok' => true, 'reference' => $res['reference'] );
 	}
 
 	/* ---------- Live chat ---------- */

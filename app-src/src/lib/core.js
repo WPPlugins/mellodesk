@@ -46,6 +46,11 @@ export async function api(path, { method = 'GET', body, query, form } = {}) {
     if (res.status === 403 && data && data.code === 'rest_cookie_invalid_nonce') {
       throw new ApiError('Your login session expired. Reload the page.', 403);
     }
+    if (data && data.code === 'internal_server_error') {
+      const e = (data.data && data.data.error) || {};
+      const mem = /Allowed memory size/.test(e.message || '');
+      throw new ApiError(mem ? 'Your site ran out of PHP memory doing this. Ask your host to raise the memory limit (WP_MEMORY_LIMIT), or turn off plugins you do not use.' : `Your site hit a PHP error${e.message ? `: ${e.message}` : '.'}`, res.status);
+    }
     throw new ApiError((data && data.message) || `Something went wrong (${res.status}).`, res.status);
   }
   return data;

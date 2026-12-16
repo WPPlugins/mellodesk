@@ -20,7 +20,7 @@ foreach ( $mellodesk_tables as $mellodesk_table ) {
 $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( 'mellodesk_' ) . '%', $wpdb->esc_like( '_transient_mellodesk_' ) . '%', $wpdb->esc_like( '_transient_timeout_mellodesk_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- uninstall: removes the plugin's own data once.
 
 // Per-user settings and the "inline image" flag on media uploaded from the reply editor.
-foreach ( array( 'mellodesk_seen', 'mellodesk_status', 'mellodesk_email_notes', 'mellodesk_signature', 'mellodesk_fullscreen' ) as $mellodesk_meta ) {
+foreach ( array( 'mellodesk_seen', 'mellodesk_status', 'mellodesk_email_notes', 'mellodesk_signature', 'mellodesk_fullscreen', 'mellodesk_setup_seen' ) as $mellodesk_meta ) {
 	delete_metadata( 'user', 0, $mellodesk_meta, '', true );
 }
 delete_metadata( 'post', 0, '_mellodesk_inline', '', true );

@@ -25,6 +25,7 @@ class Rest {
 		Api\StoreApi::routes();
 		Api\MailboxApi::routes();
 		Api\EmailApi::routes();
+		Api\SetupApi::routes();
 		Support\Chat::routes();
 		register_rest_route( self::NS, '/inbound/(?P<token>[A-Za-z0-9]+)', array(
 			'methods'             => 'POST',

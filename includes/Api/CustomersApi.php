@@ -264,21 +264,37 @@ class CustomersApi extends Base {
 
 	public static function export( \WP_REST_Request $r ) {
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the SQL text is a fixed class constant (no input in it); every value goes through a placeholder.
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT c.* FROM %i c WHERE ' . self::LIST_WHERE . ' ORDER BY c.id LIMIT 50000', array_merge( array( Db::t( 'contacts' ) ), self::where_args( $r ) ) ) );
-		$out  = array( array( 'email', 'first_name', 'last_name', 'phone', 'company', 'city', 'country', 'orders', 'total_spent', 'conversations', 'tags', 'created_at' ) );
-		foreach ( $rows as $c ) {
-			$out[] = array( $c->email, $c->first_name, $c->last_name, $c->phone, $c->company, $c->city, $c->country, $c->orders_count, $c->total_spent, $c->conversations_count, implode( ', ', C::tags_of( $c->id ) ), $c->created_at );
-		}
-		$csv = '';
-		foreach ( $out as $line ) {
-			$csv .= implode( ',', array_map( function ( $v ) {
-				$v = (string) $v;
-				if ( preg_match( '/^[=+\-@]/', $v ) ) {
-					$v = "'" . $v; // no spreadsheet formulas
-				}
-				return '"' . str_replace( '"', '""', $v ) . '"';
-			}, $line ) ) . "\n";
+		// Built in pages of 500 with one tag query per page: shops with thousands of customers stay well inside a 128 MB host.
+		$cell = function ( $v ) {
+			$v = (string) $v;
+			if ( preg_match( '/^[=+\-@]/', $v ) ) {
+				$v = "'" . $v; // no spreadsheet formulas
+			}
+			return '"' . str_replace( '"', '""', $v ) . '"';
+		};
+		$csv  = implode( ',', array_map( $cell, array( 'email', 'first_name', 'last_name', 'phone', 'company', 'city', 'country', 'orders', 'total_spent', 'conversations', 'tags', 'created_at' ) ) ) . "\n";
+		$args = self::where_args( $r );
+		$last = 0;
+		$done = 0;
+		while ( $done < 50000 ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- the SQL text is a fixed class constant (no input in it); every value goes through a placeholder.
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT c.id, c.email, c.first_name, c.last_name, c.phone, c.company, c.city, c.country, c.orders_count, c.total_spent, c.conversations_count, c.created_at FROM %i c WHERE c.id > %d AND ' . self::LIST_WHERE . ' ORDER BY c.id LIMIT 500', array_merge( array( Db::t( 'contacts' ), $last ), $args ) ) );
+			if ( ! $rows ) {
+				break;
+			}
+			$ids  = Db::ids( wp_list_pluck( $rows, 'id' ) );
+			$ph   = Db::ph( $ids );
+			$tags = array();
+			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,PluginCheck.Security.DirectDB.UnescapedDBParameter -- $ph is only "%d,%d…" placeholders.
+			foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT ct.contact_id, t.name FROM %i ct JOIN %i t ON t.id = ct.tag_id WHERE ct.contact_id IN ($ph) ORDER BY t.name", array_merge( array( Db::t( 'contact_tags' ), Db::t( 'tags' ) ), $ids ) ) ) as $t ) {
+				$tags[ (int) $t->contact_id ][] = $t->name;
+			}
+			foreach ( $rows as $c ) {
+				$csv .= implode( ',', array_map( $cell, array( $c->email, $c->first_name, $c->last_name, $c->phone, $c->company, $c->city, $c->country, $c->orders_count, $c->total_spent, $c->conversations_count, implode( ', ', $tags[ (int) $c->id ] ?? array() ), $c->created_at ) ) ) . "\n";
+			}
+			$done += count( $rows );
+			$last  = (int) end( $rows )->id;
+			unset( $rows, $tags );
 		}
 		return array( 'filename' => 'customers-' . gmdate( 'Y-m-d' ) . '.csv', 'csv' => $csv );
 	}

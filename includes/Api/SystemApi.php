@@ -78,6 +78,7 @@ class SystemApi extends Base {
 			'counts'    => Tickets::folder_counts( $u->ID ),
 			'unread'    => Notify::unread( $u->ID ),
 			'mail_problem' => Plugin::can( 'manage' ) ? (string) get_option( 'mellodesk_mail_alerted', '' ) : '',
+			'setup'     => Plugin::can( 'manage' ) ? \MelloDesk\Setup::badge() + array( 'seen' => (bool) get_user_meta( $u->ID, 'mellodesk_setup_seen', true ) ) : null,
 			'open_now'  => Hours::open_now(),
 			'docs_url'  => Docs::url(),
 			'labels'    => array(
@@ -96,10 +97,46 @@ class SystemApi extends Base {
 		$uid = get_current_user_id();
 		update_user_meta( $uid, 'mellodesk_seen', time() );
 		$out = array( 'counts' => Tickets::folder_counts( $uid ), 'unread' => Notify::unread( $uid ), 'mail_problem' => Plugin::can( 'manage' ) ? (string) get_option( 'mellodesk_mail_alerted', '' ) : '' );
+		if ( Plugin::can( 'manage' ) ) {
+			$out['setup'] = \MelloDesk\Setup::badge() + array( 'seen' => (bool) get_user_meta( $uid, 'mellodesk_setup_seen', true ) );
+		}
 		if ( self::bool( $r, 'team' ) ) {
 			$out['team'] = self::team();
 		}
+		self::mailbox_while_open();
 		return $out;
+	}
+
+	/**
+	 * While someone has MelloDesk open, check the mailbox about once a minute, without waiting for
+	 * WP-Cron (which only runs when the site gets a visit). One ping a minute claims the slot, so many
+	 * tabs and teammates do not check more often; Mailbox::fetch() also holds its own lock.
+	 * The check runs after the answer is sent where PHP-FPM allows it, so the ping stays fast.
+	 *
+	 * @return bool Whether a check was started.
+	 */
+	public static function mailbox_while_open() {
+		if ( \MelloDesk\Mail\Mailbox::mode() === 'webhook' ) {
+			return false;
+		}
+		$st = \MelloDesk\Mail\Mailbox::state();
+		if ( ! empty( $st['last_check'] ) && $st['last_check'] > time() - 60 ) {
+			return false;
+		}
+		if ( get_transient( 'mellodesk_ping_fetch' ) ) {
+			return false;
+		}
+		set_transient( 'mellodesk_ping_fetch', 1, 55 );
+		add_action( 'shutdown', array( __CLASS__, 'mailbox_check_now' ), 1000 );
+		return true;
+	}
+
+	/** Runs at the end of the ping request. */
+	public static function mailbox_check_now() {
+		if ( function_exists( 'fastcgi_finish_request' ) ) {
+			fastcgi_finish_request();
+		}
+		\MelloDesk\Mail\Mailbox::tick();
 	}
 
 	public static function me_save( \WP_REST_Request $r ) {

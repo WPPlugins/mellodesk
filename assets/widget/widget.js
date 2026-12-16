@@ -88,6 +88,7 @@
     '.row{display:flex;gap:8px}.row>*{flex:1}',
     'label{display:block;font-size:13px;font-weight:600;margin:0 0 4px;color:#44403c}',
     '.f{margin-bottom:12px}input.i,textarea.i{width:100%;border:1px solid #d6d3d1;border-radius:10px;padding:10px 12px;font-size:15px;color:#1c1917;background:#fff;outline:0}',
+    'select.i{width:100%;border:1px solid #d6d3d1;border-radius:10px;padding:10px 12px;font-size:15px;color:#1c1917;background:#fff;outline:0}select.i:focus{border-color:var(--c)}',
     'input.i:focus,textarea.i:focus{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 18%,transparent)}',
     'textarea.i{resize:vertical;min-height:100px}',
     '.err{background:#fef2f2;color:#991b1b;border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:10px}',
@@ -111,6 +112,7 @@
     '.rate{display:flex;gap:8px;justify-content:center;margin:10px 0}.rate button{font-size:26px;background:#fff;border:1px solid #e7e5e4;border-radius:12px;width:56px;height:52px;cursor:pointer}.rate button:hover{border-color:var(--c)}',
     '.foot{flex:none;text-align:center;font-size:11.5px;color:#a8a29e;padding:6px;background:#fff;border-top:1px solid #f5f5f4}',
     '.files{font-size:12px;margin-top:4px}.files a{display:block}',
+    '.tl{display:flex;flex-direction:column;gap:6px}.f .tl button,.tl button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff;color:#111827!important;font-size:14px;font-weight:500;font-family:inherit;cursor:pointer}.tl button:hover{border-color:#d1d5db;background:#f9fafb}.tl .ti{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;background:#f3f4f6;color:#374151;flex:none}.tl .ti svg{width:16px;height:16px}.tl button[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}.tl button[aria-pressed=true] .ti{background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--c)}',
     '.choices{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px;align-self:flex-start;max-width:90%}.choices button{border:1px solid var(--c);background:#fff;color:var(--c);border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}.choices button:hover{background:var(--c);color:#fff}',
     '.comp .att{flex:none;width:36px;height:36px;border:0;background:transparent;color:#78716c;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center}.comp .att:hover{background:#f5f5f4;color:#1c1917}',
     '.pending-file{font-size:12.5px;color:#57534e;padding:6px 12px 0;display:flex;gap:6px;align-items:center;background:#fff}.pending-file button{border:0;background:transparent;color:#a8a29e;cursor:pointer;font-size:16px;line-height:1}',
@@ -289,55 +291,178 @@
   /* ---------- Ask: start a chat or send a message ---------- */
   function viewAsk() {
     var mode = S.data === 'chat' && C.chat_open ? 'chat' : 'email';
+    if (mode === 'email' && C.form && C.form.fields) return viewForm();
     var u = C.user || {};
     var err = el('div');
     var name = el('input', { class: 'i', id: 'mw-n', autocomplete: 'name', value: u.name || '' });
     var email = el('input', { class: 'i', id: 'mw-e', type: 'email', required: true, autocomplete: 'email', value: u.email || '' });
-    var subject = el('input', { class: 'i', id: 'mw-s' });
-    var msg = el('textarea', { class: 'i', id: 'mw-m', required: true, placeholder: mode === 'chat' ? 'Type your question…' : 'How can we help?' });
+    var msg = el('textarea', { class: 'i', id: 'mw-m', required: true, placeholder: 'Type your question…' });
     if (S.prefill) { msg.value = S.prefill; S.prefill = ''; }
-    var file = el('input', { type: 'file', id: 'mw-f', accept: 'image/*,.heic,.pdf,.txt,.log,.csv,.json,.zip,.doc,.docx,.xls,.xlsx,.pptx,.odt,.ods,.rtf', style: 'font-size:13px' });
     var hp = el('input', { class: 'hp', name: 'website', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' });
-    var btn = el('button', { class: 'btn', type: 'submit' }, [el('span', { html: mode === 'chat' ? I.chat : I.send, style: 'display:flex' }), mode === 'chat' ? 'Start chat' : 'Send message']);
+    var btn = el('button', { class: 'btn', type: 'submit' }, [el('span', { html: I.chat, style: 'display:flex' }), 'Start chat']);
     var form = el('form', { novalidate: true, onsubmit: submit }, [
       S.teaser ? el('div', { class: 'msgs', style: 'margin-bottom:12px' }, [el('div', { class: 'm them', text: S.teaser })]) : null,
       err,
       C.ask_name ? el('div', { class: 'f' }, [el('label', { for: 'mw-n', text: 'Your name' }), name]) : null,
-      el('div', { class: 'f' }, [el('label', { for: 'mw-e', text: 'Email' }), email, mode === 'chat' ? el('div', { class: 'muted', style: 'margin-top:4px', text: 'If the chat drops, we reply here.' }) : null]),
-      mode === 'email' ? el('div', { class: 'f' }, [el('label', { for: 'mw-s', text: 'Subject (optional)' }), subject]) : null,
+      el('div', { class: 'f' }, [el('label', { for: 'mw-e', text: 'Email' }), email, el('div', { class: 'muted', style: 'margin-top:4px', text: 'If the chat drops, we reply here.' })]),
       el('div', { class: 'f' }, [el('label', { for: 'mw-m', text: 'Message' }), msg]),
-      mode === 'email' ? el('div', { class: 'f' }, [el('label', { for: 'mw-f' }, [el('span', { html: I.clip, style: 'vertical-align:-3px;margin-right:4px' }), 'Attach a file (optional, up to 5 MB)']), file]) : null,
       hp, btn
     ]);
-    frame(smallHead(mode === 'chat' ? 'Chat with us' : 'Send us a message'), el('div', { class: 'body' }, [el('div', { class: 'card' }, [form])]));
+    frame(smallHead('Chat with us'), el('div', { class: 'body' }, [el('div', { class: 'card' }, [form])]));
     function submit(e) {
       e.preventDefault();
       err.innerHTML = '';
-      if (!/^\S+@\S+\.\S+$/.test(email.value.trim())) { showErr('Please enter a valid email address.'); email.focus(); return; }
-      if (!msg.value.trim()) { showErr('Please write your message.'); msg.focus(); return; }
+      if (!/^\S+@\S+\.\S+$/.test(email.value.trim())) { showErr(err, 'Please enter a valid email address.'); email.focus(); return; }
+      if (!msg.value.trim()) { showErr(err, 'Please write your message.'); msg.focus(); return; }
       btn.disabled = true;
-      var page = location.href;
-      if (mode === 'chat') {
-        api('POST', '/chat/start', { name: name.value, email: email.value, message: msg.value, page: page, website: hp.value }).then(function (d) {
-          S.chat = { key: d.key };
-          store.set(S.chat);
-          S.messages = []; S.after = 0; S.ended = false; S.rated = null;
-          absorb(d);
-          go('chat', true);
-          schedulePoll();
-        }).catch(function (x) { btn.disabled = false; showErr(x.message); });
-      } else {
-        var fd = new FormData();
-        fd.append('name', name.value); fd.append('email', email.value); fd.append('subject', subject.value);
-        fd.append('message', msg.value); fd.append('page', page); fd.append('website', hp.value);
-        if (file.files[0]) {
-          if (file.files[0].size > 5242880) { btn.disabled = false; showErr('Files can be up to 5 MB.'); return; }
-          fd.append('file', file.files[0]);
-        }
-        api('POST', '/contact', fd, true).then(function (d) { go('sent', true, d.reference); }).catch(function (x) { btn.disabled = false; showErr(x.message); });
+      api('POST', '/chat/start', { name: name.value, email: email.value, message: msg.value, page: location.href, website: hp.value }).then(function (d) {
+        S.chat = { key: d.key };
+        store.set(S.chat);
+        S.messages = []; S.after = 0; S.ended = false; S.rated = null;
+        absorb(d);
+        go('chat', true);
+        schedulePoll();
+      }).catch(function (x) { btn.disabled = false; showErr(err, x.message); });
+    }
+  }
+  function showErr(box, t) { box.innerHTML = ''; box.appendChild(el('div', { class: 'err', role: 'alert', text: t })); box.scrollIntoView && box.scrollIntoView({ block: 'nearest' }); }
+
+  /* ---------- The support form (built in Settings → Support form) ---------- */
+  function viewForm() {
+    var F = C.form, u = C.user || {}, orders = C.orders || [];
+    if (C.user && C.woo && !S.ordersAsked) {
+      S.ordersAsked = true;
+      api('GET', '/my-orders').then(function (d) { C.orders = d.orders || []; if (C.orders.length && S.view === 'ask') render(); }).catch(function () {});
+    }
+    var qs = {}; try { new URLSearchParams(location.search).forEach(function (v, k) { qs[k] = v; }); } catch (e) { qs = {}; }
+    var topic = S.topic || '';
+    var err = el('div');
+    var hp = el('input', { class: 'hp', name: 'website', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' });
+    var inputs = {};
+    var boxes = [];
+    var orderEl = null, productEl = null;
+    function findOrder(n) { for (var i = 0; i < orders.length; i++) if (orders[i].number === n) return orders[i]; return null; }
+    function fillProducts() {
+      if (!productEl || productEl.tagName !== 'SELECT') return;
+      var o = orderEl ? findOrder(orderEl.value) : null;
+      productEl.innerHTML = '';
+      productEl.appendChild(el('option', { value: '', text: o ? 'Choose a product' : 'Choose the order first' }));
+      (o ? o.items : []).forEach(function (it) { productEl.appendChild(el('option', { value: it.name, text: it.name + (it.qty > 1 ? ' ×' + it.qty : '') })); });
+      if (o && o.items.length === 1) productEl.value = o.items[0].name;
+    }
+    function control(f) {
+      var id = 'mw-' + f.id, pre = f.param && qs[f.param] ? qs[f.param] : '';
+      var base = { class: 'i', id: id };
+      switch (f.type) {
+        case 'name': return el('input', Object.assign(base, { autocomplete: 'name', value: u.name || '' }));
+        case 'email': return el('input', Object.assign(base, { type: 'email', autocomplete: 'email', value: u.email || '' }));
+        case 'message': var m = el('textarea', Object.assign(base, { placeholder: f.placeholder || 'How can we help?' })); if (S.prefill) { m.value = S.prefill; S.prefill = ''; } return m;
+        case 'textarea': return el('textarea', Object.assign(base, { placeholder: f.placeholder || null, style: 'min-height:70px' }));
+        case 'order':
+          if (orders.length) {
+            orderEl = el('select', Object.assign(base, { onchange: fillProducts }), [el('option', { value: '', text: 'Not about an order' })].concat(orders.map(function (o) {
+              return el('option', { value: o.number, text: '#' + o.number + ' · ' + o.date + ' · ' + o.items.slice(0, 2).map(function (i) { return i.name; }).join(', ') });
+            })));
+          } else orderEl = el('input', Object.assign(base, { inputmode: 'numeric', placeholder: f.placeholder || '#1234', value: qs.order || '' }));
+          return orderEl;
+        case 'product':
+          productEl = orders.length ? el('select', base) : el('input', Object.assign(base, { placeholder: f.placeholder || null }));
+          return productEl;
+        case 'files': return el('input', { type: 'file', id: id, multiple: true, accept: 'image/*,.heic,.pdf,.txt,.log,.csv,.json,.zip,.doc,.docx,.xls,.xlsx,.pptx,.odt,.rtf', style: 'font-size:13px' });
+        case 'select': return el('select', base, [el('option', { value: '', text: f.placeholder || 'Choose…' })].concat(f.options.map(function (o) { return el('option', { value: o, text: o, selected: pre === o }); })));
+        case 'radio': case 'checkbox':
+          return el('div', { id: id }, f.options.map(function (o) { return el('label', { style: 'font-weight:400;display:flex;gap:6px;align-items:center' }, [el('input', { type: f.type, name: id, value: o, checked: pre === o }), o]); }));
+        case 'consent': return el('label', { style: 'font-weight:400;display:flex;gap:6px;align-items:flex-start' }, [el('input', { type: 'checkbox', id: id, value: '1' }), f.label]);
+        case 'hidden': return el('input', { type: 'hidden', id: id, value: pre || (f.param.charAt(0) === '=' ? f.param.slice(1) : '') });
+        default:
+          var t = { phone: 'tel', number: 'number', url: 'url', date: 'date' }[f.type] || 'text';
+          return el('input', Object.assign(base, { type: t, placeholder: f.placeholder || null, value: pre }));
       }
     }
-    function showErr(t) { err.innerHTML = ''; err.appendChild(el('div', { class: 'err', role: 'alert', text: t })); }
+    var fieldEls = F.fields.map(function (f) {
+      var c, box;
+      if (f.type === 'heading') box = el('div', { class: 'f' }, [el('div', { style: 'font-weight:700', text: f.label })]);
+      else if (f.type === 'paragraph') box = el('div', { class: 'f muted', text: f.label });
+      else if (f.type === 'hidden') { c = control(f); box = el('div', { style: 'display:none' }, [c]); }
+      else {
+        c = control(f);
+        box = el('div', { class: 'f' }, [
+          f.type === 'consent' ? null : el('label', { for: 'mw-' + f.id, text: f.label + (f.required ? ' *' : '') }),
+          c,
+          f.help ? el('div', { class: 'muted', style: 'margin-top:3px', text: f.help }) : null
+        ]);
+      }
+      if (c) inputs[f.id] = { f: f, c: c };
+      boxes.push({ f: f, box: box });
+      return box;
+    });
+    var topicBox = null;
+    if (F.topics && F.topics.length) {
+      topicBox = el('div', { class: 'f' }, [
+        el('label', { text: F.settings.topics_label || 'What do you need help with?' }),
+        el('div', { class: 'tl' }, F.topics.map(function (t) {
+          // t.svg is fixed icon markup from the plugin (Icons::svg), never typed by anyone.
+          var b = el('button', { type: 'button', 'aria-pressed': topic === t.id ? 'true' : 'false', onclick: function () { topic = t.id; S.topic = t.id; apply(); } },
+            (t.svg ? [el('span', { class: 'ti', html: t.svg })] : []).concat([el('span', { class: 'tt', text: t.label })]));
+          b._id = t.id;
+          return b;
+        }))
+      ]);
+    }
+    var btn = el('button', { class: 'btn', type: 'submit' }, [el('span', { html: I.send, style: 'display:flex' }), F.settings.button || 'Send message']);
+    var statusBox = el('div');
+    function visible(f) { return !f.topics.length ? (!topicBox || !!topic) : f.topics.indexOf(topic) !== -1; }
+    function apply() {
+      if (topicBox) Array.prototype.forEach.call(topicBox.querySelectorAll('button'), function (b) {
+        var on = b._id === topic;
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.style.background = on ? C.color : '#fff'; b.style.color = on ? '#fff' : C.color;
+      });
+      boxes.forEach(function (x) { x.box.style.display = x.f.type === 'hidden' || !visible(x.f) ? 'none' : ''; });
+      btn.style.display = topicBox && !topic ? 'none' : '';
+      var tc = null; (F.topics || []).forEach(function (t) { if (t.id === topic) tc = t; });
+      statusBox.innerHTML = '';
+      if (tc && tc.status_first && C.track) {
+        statusBox.appendChild(el('div', { class: 'banner' }, ['Often the order status answers it. ', el('a', { href: '#', style: 'color:inherit;font-weight:600', text: 'Track my order', onclick: function (e) { e.preventDefault(); go('track'); } })]));
+      }
+    }
+    var form = el('form', { novalidate: true, onsubmit: submit }, [err, topicBox, statusBox].concat(fieldEls, [hp, btn]));
+    frame(smallHead(F.settings.title || 'Send us a message'), el('div', { class: 'body' }, [el('div', { class: 'card' }, [form])]));
+    fillProducts();
+    apply();
+    function val(x) {
+      var f = x.f, c = x.c;
+      if (f.type === 'radio') { var r = c.querySelector('input:checked'); return r ? r.value : ''; }
+      if (f.type === 'checkbox') return Array.prototype.map.call(c.querySelectorAll('input:checked'), function (i) { return i.value; });
+      if (f.type === 'consent') return c.querySelector('input').checked ? '1' : '';
+      if (f.type === 'files') return c.files;
+      return (c.value || '').trim();
+    }
+    function submit(e) {
+      e.preventDefault();
+      err.innerHTML = '';
+      if (topicBox && !topic) { showErr(err, 'Please choose what you need help with.'); return; }
+      var fd = new FormData();
+      for (var k in inputs) {
+        var x = inputs[k];
+        if (!visible(x.f) && x.f.type !== 'hidden') continue;
+        var v = val(x);
+        var empty = v === '' || (v && v.length === 0);
+        if (x.f.required && empty && x.f.type !== 'files') { showErr(err, 'Please fill in "' + x.f.label + '".'); if (x.c.focus) x.c.focus(); return; }
+        if (x.f.type === 'email' && !/^\S+@\S+\.\S+$/.test(v)) { showErr(err, 'Please enter a valid email address.'); x.c.focus(); return; }
+        if (x.f.type === 'files') {
+          var list = Array.prototype.slice.call(v || [], 0, 3);
+          for (var i = 0; i < list.length; i++) { if (list[i].size > 5242880) { showErr(err, 'Files can be up to 5 MB.'); return; } fd.append('files[]', list[i]); }
+          continue;
+        }
+        var sys = ['name', 'email', 'subject', 'message', 'order', 'product'].indexOf(x.f.type) !== -1;
+        if (Array.isArray(v)) v.forEach(function (one) { fd.append('f[' + x.f.id + '][]', one); });
+        else fd.append(sys ? x.f.type : 'f[' + x.f.id + ']', v);
+      }
+      fd.append('topic', topic); fd.append('page', location.href); fd.append('website', hp.value);
+      btn.disabled = true;
+      api('POST', '/contact', fd, true).then(function (d) { S.topic = ''; go('sent', true, d.reference); }).catch(function (x) { btn.disabled = false; showErr(err, x.message); });
+    }
   }
 
   function viewSent() {
