@@ -86,9 +86,11 @@ class Db {
 
 	/** Signs links (unsubscribe, tracking, survey) so nobody can forge them. */
 	public static function sign( $data, $len = 20 ) {
-		return substr( hash_hmac( 'sha256', (string) $data, (string) get_option( 'mellodesk_secret', AUTH_KEY ) ), 0, $len );
+		$key = (string) get_option( 'mellodesk_secret' ) ?: wp_salt( 'auth' ); // the secret is made on activation; wp_salt() also works when wp-config.php lacks AUTH_KEY
+		return substr( hash_hmac( 'sha256', (string) $data, $key ), 0, $len );
 	}
 
+	/** True when $sig is the signature sign() gives for $data (constant-time compare). */
 	public static function verify( $data, $sig, $len = 20 ) {
 		return is_string( $sig ) && hash_equals( self::sign( $data, $len ), $sig );
 	}

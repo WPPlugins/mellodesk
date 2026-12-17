@@ -55,7 +55,7 @@ class SelfService {
 
 	private static function from_token( $token ) {
 		$p = explode( '.', (string) $token );
-		if ( count( $p ) !== 3 || (int) $p[1] < time() || ! hash_equals( Db::sign( 'order|' . $p[0] . '.' . $p[1], 24 ), $p[2] ) ) {
+		if ( count( $p ) !== 3 || (int) $p[1] < time() || ! Db::verify( 'order|' . $p[0] . '.' . $p[1], $p[2], 24 ) ) {
 			throw new \RuntimeException( 'Please look up your order again.' );
 		}
 		$o = wc_get_order( (int) $p[0] );

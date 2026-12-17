@@ -20,8 +20,8 @@ class Mime
         $sender = $email;
         // Contact forms and shop plugins send from the site's own address with the customer in Reply-To.
         [$rname, $remail] = self::address($h['reply-to'] ?? '');
-        if ($remail !== '' && $remail !== $email && filter_var($remail, FILTER_VALIDATE_EMAIL) && self::robotSender($email)) {
-            [$name, $email] = [$rname ?: (self::robotName($name) ? null : $name), $remail];
+        if ($remail !== '' && $remail !== $email && filter_var($remail, FILTER_VALIDATE_EMAIL) && self::robot_sender($email)) {
+            [$name, $email] = [$rname ?: (self::robot_name($name) ? null : $name), $remail];
         }
         $bounce = self::bounce($h, $body, $sender);
 
@@ -60,7 +60,7 @@ class Mime
     }
 
     /** Sent by a website or a robot, not typed by a person (wordpress@, noreply@, forms@ …) — or by our own domain. */
-    public static function robotSender(string $email): bool
+    public static function robot_sender(string $email): bool
     {
         $local = strtolower(strstr($email, '@', true) ?: '');
         $domain = strtolower(substr(strrchr($email, '@') ?: '', 1));
@@ -78,7 +78,7 @@ class Mime
         return false;
     }
 
-    private static function robotName(?string $name): bool
+    private static function robot_name(?string $name): bool
     {
         return $name === null || $name === '' || (bool) preg_match('/wordpress|no-?reply|form|website|notification/i', $name);
     }
@@ -90,10 +90,10 @@ class Mime
     public static function bounce(array $h, string $body, string $from): ?array
     {
         $type = strtolower($h['content-type'] ?? '');
-        $isReport = str_contains($type, 'multipart/report') && str_contains($type, 'delivery-status');
+        $is_report = str_contains($type, 'multipart/report') && str_contains($type, 'delivery-status');
         $robot = (bool) preg_match('/^(mailer-daemon|postmaster|mail-daemon|bounces?)@/i', $from);
         $subj = self::decode($h['subject'] ?? '');
-        if (! $isReport && ! ($robot && preg_match('/undeliver|delivery (status|failure|has failed)|returned mail|failure notice|could not be delivered|mail delivery failed/i', $subj))) {
+        if (! $is_report && ! ($robot && preg_match('/undeliver|delivery (status|failure|has failed)|returned mail|failure notice|could not be delivered|mail delivery failed/i', $subj))) {
             return null;
         }
         $flat = str_replace("\r\n", "\n", $body);
@@ -130,7 +130,7 @@ class Mime
     }
 
     /** Remove "On … wrote:" and everything after it, and lines that start with ">". */
-    public static function stripQuoted(string $text): string
+    public static function strip_quoted(string $text): string
     {
         $text = str_replace("\r\n", "\n", $text);
         $cut = [
@@ -204,13 +204,13 @@ class Mime
 
             // The HTML part is what the customer saw: paragraphs, bold and links as written. The plain part is
             // often hard-wrapped at 72 characters and full of "[image: …]" and "<https://…>" leftovers.
-            $fromHtml = $html !== null ? self::htmlToText((string) $html) : '';
+            $from_html = $html !== null ? self::html_to_text((string) $html) : '';
 
-            return trim($fromHtml !== '' ? $fromHtml : self::tidyPlain((string) $plain));
+            return trim($from_html !== '' ? $from_html : self::tidy_plain((string) $plain));
         }
         $text = self::body($h, $body);
 
-        return trim(str_starts_with($type, 'text/html') ? self::htmlToText($text) : self::tidyPlain($text));
+        return trim(str_starts_with($type, 'text/html') ? self::html_to_text($text) : self::tidy_plain($text));
     }
 
     /**
@@ -238,8 +238,8 @@ class Mime
             }
             $disp = strtolower($ph['content-disposition'] ?? '');
             $name = self::filename($ph);
-            $isFile = str_contains($disp, 'attachment') || ($name !== '' && ! str_starts_with($ptype, 'text/'));
-            if (! $isFile) {
+            $is_file = str_contains($disp, 'attachment') || ($name !== '' && ! str_starts_with($ptype, 'text/'));
+            if (! $is_file) {
                 continue;
             }
             $enc = strtolower($ph['content-transfer-encoding'] ?? '');
@@ -268,7 +268,7 @@ class Mime
             if (preg_match("/(?:file)?name\*=([^']*)'[^']*'([^;]+)/i", $hv, $m)) {
                 $v = rawurldecode(trim($m[2], ' "'));
 
-                return strtolower($m[1]) !== 'utf-8' && $m[1] !== '' ? self::toUtf8($v, $m[1]) : $v;
+                return strtolower($m[1]) !== 'utf-8' && $m[1] !== '' ? self::to_utf8($v, $m[1]) : $v;
             }
             if (preg_match('/(?:file)?name="?([^";]+)"?/i', $hv, $m)) {
                 return self::decode(trim($m[1]));
@@ -287,16 +287,16 @@ class Mime
             default => $body,
         };
         if (preg_match('/charset="?([\w-]+)"?/i', $h['content-type'] ?? '', $c) && strtolower($c[1]) !== 'utf-8') {
-            $body = self::toUtf8($body, $c[1]);
+            $body = self::to_utf8($body, $c[1]);
         }
 
         return $body;
     }
 
     /** Email HTML → clean text: no quoted history, signatures of tracking tools, hidden text or pictures. */
-    public static function htmlToText(string $html): string
+    public static function html_to_text(string $html): string
     {
-        $html = self::stripNoise($html);
+        $html = self::strip_noise($html);
         $html = preg_replace('#<(script|style|head|title)[^>]*>.*?</\1>#is', '', $html);
         $html = preg_replace('#<blockquote.*?</blockquote>#is', '', $html); // quoted history (if the DOM step could not run)
         $html = preg_replace('#<img\b[^>]*>#i', '', $html); // pictures arrive as attachments
@@ -316,7 +316,7 @@ class Mime
         }, $html);
         // Bold stays bold (the thread shows **text** in bold); spaces go outside the markers.
         $html = preg_replace_callback('#<(b|strong)\b[^>]*>(.*?)</\1>#is', function ($m) {
-            $inner = strip_tags($m[2]); // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- scripts and styles are already removed by stripNoise(); spacing must stay as written.
+            $inner = strip_tags($m[2]); // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- scripts and styles are already removed by strip_noise(); spacing must stay as written.
             if (trim(html_entity_decode($inner, ENT_QUOTES | ENT_HTML5, 'UTF-8')) === '') {
                 return $m[2];
             }
@@ -327,7 +327,7 @@ class Mime
         $html = preg_replace('#<li\b[^>]*>#i', "\n- ", $html);
         $html = preg_replace('#<br\s*/?>|</(p|div|li|tr|h\d|table|ul|ol)>#i', "\n", $html);
         $html = preg_replace('#<(p|div|h\d|table|ul|ol)\b[^>]*>#i', "\n", $html);
-        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'); // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- scripts and styles are already removed by stripNoise(); spacing must stay as written.
+        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'); // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- scripts and styles are already removed by strip_noise(); spacing must stay as written.
         $text = str_replace(["\u{00A0}", "\r"], [' ', ''], $text);
         $text = preg_replace('/[ \t]+/', ' ', $text);
         $text = preg_replace('/ *\n */', "\n", $text);
@@ -339,7 +339,7 @@ class Mime
      * Remove what no person wrote: quoted history (Gmail, Outlook, Yahoo, Apple Mail), tracking-tool signatures
      * (Mailtrack, Mailsuite …), tracking pixels and hidden text.
      */
-    public static function stripNoise(string $html): string
+    public static function strip_noise(string $html): string
     {
         if (! class_exists('DOMDocument') || trim($html) === '') {
             return $html;
@@ -397,7 +397,7 @@ class Mime
     }
 
     /** Plain-text email made readable: hard-wrapped lines joined, "[image: …]" dropped, "<https://…>" shown as a link. */
-    public static function tidyPlain(string $text): string
+    public static function tidy_plain(string $text): string
     {
         $text = str_replace("\r\n", "\n", $text);
         $text = preg_replace('/\[image: [^\]]*\]\s*/i', '', $text);
@@ -429,7 +429,7 @@ class Mime
     }
 
     /** Text in a charset PHP knows, converted to UTF-8; unknown charsets are left as they are. */
-    private static function toUtf8(string $v, string $charset): string
+    private static function to_utf8(string $v, string $charset): string
     {
         try {
             $out = mb_convert_encoding($v, 'UTF-8', $charset);

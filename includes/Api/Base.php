@@ -20,7 +20,7 @@ abstract class Base {
 					$out = call_user_func( $cb, $r );
 					return $out instanceof \WP_REST_Response || $out instanceof \WP_Error ? $out : rest_ensure_response( $out );
 				} catch ( \Throwable $e ) {
-					return new \WP_Error( 'mellodesk_error', $e->getMessage(), array( 'status' => 400 ) );
+					return new \WP_Error( 'mellodesk_error', $e->getMessage(), array( 'status' => 404 === $e->getCode() ? 404 : 400 ) ); // throw with code 404 for "not found"
 				}
 			},
 			'permission_callback' => function () use ( $area ) {
@@ -65,7 +65,7 @@ abstract class Base {
 
 	protected static function bool( \WP_REST_Request $r, $key ) {
 		$v = $r->get_param( $key );
-		return ! empty( $v ) && $v !== 'false' && $v !== '0';
+		return ! empty( $v ) && $v !== 'false';
 	}
 
 	/** Turn an assoc array into [{value,label}] for selects. */

@@ -59,7 +59,7 @@ class Menu {
 		$icon  = 'data:image/svg+xml;base64,' . base64_encode( '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#a7aaad" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- inline SVG menu icon as a data URI, as WordPress expects.
 		add_menu_page( 'Mello Desk', 'Mello Desk', 'read', $first, array( __CLASS__, 'render' ), $icon, 26 );
 		foreach ( self::PAGES as $slug => $p ) {
-			if ( ! Plugin::can( $p[2] ) || $p[1] === '' ) {
+			if ( ! Plugin::can( $p[2] ) ) {
 				continue;
 			}
 			$label = $p[1];
@@ -102,7 +102,8 @@ class Menu {
 		wp_enqueue_style( 'mellodesk-fonts', MELLODESK_URL . 'assets/fonts/fonts.css', array(), MELLODESK_VERSION );
 		wp_enqueue_style( 'mellodesk-app', MELLODESK_URL . 'assets/app/app.css', array( 'mellodesk-fonts' ), $ver );
 		// React is WordPress's own copy (wp-includes/js/dist/vendor), shared with the block editor.
-		wp_enqueue_script( 'mellodesk-app', MELLODESK_URL . 'assets/app/app.js', array( 'react', 'react-dom', 'react-jsx-runtime' ), $ver, true );
+		wp_enqueue_script( 'mellodesk-app', MELLODESK_URL . 'assets/app/app.js', array( 'react', 'react-dom', 'react-jsx-runtime', 'wp-i18n' ), $ver, true );
+		wp_set_script_translations( 'mellodesk-app', 'mellodesk' ); // screens built from 1.2.0 on use wp.i18n (app-src/src/lib/i18n.js)
 		wp_localize_script( 'mellodesk-app', 'MelloDesk', array(
 			'root'  => esc_url_raw( rest_url( 'mellodesk/v1/admin' ) ),
 			'nonce' => wp_create_nonce( 'wp_rest' ),

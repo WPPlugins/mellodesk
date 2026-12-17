@@ -102,7 +102,7 @@ class OAuth {
 			return self::redirect( add_query_arg( 'mellodesk_oauth_error', rawurlencode( $why ), $back ) );
 		};
 		$parts = explode( '.', sanitize_text_field( (string) $r->get_param( 'state' ) ) );
-		if ( count( $parts ) !== 4 || ! hash_equals( Db::sign( 'oauth|' . $parts[0] . '|' . $parts[1] . '|' . $parts[2], 24 ), $parts[3] ) || (int) $parts[2] < time() - 1800 ) {
+		if ( count( $parts ) !== 4 || ! Db::verify( 'oauth|' . $parts[0] . '|' . $parts[1] . '|' . $parts[2], $parts[3], 24 ) || (int) $parts[2] < time() - 1800 ) {
 			return $fail( 'The sign-in link expired. Try again.' );
 		}
 		if ( $r->get_param( 'error' ) ) {

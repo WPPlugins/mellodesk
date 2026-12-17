@@ -1,12 +1,13 @@
 import SupportForm from './SupportForm';
 import { useEffect, useState } from 'react';
-import { Check, ExternalLink, Plus, RefreshCcw, Send, Trash2, UserPlus, X, Sparkles, Play, Database, Pencil, Upload, RotateCcw, MessageSquareText } from 'lucide-react';
+import { Check, ExternalLink, Plus, RefreshCcw, Send, Trash2, UserPlus, X, Play, Database, Pencil, Upload, RotateCcw, MessageSquareText } from 'lucide-react';
 import EmailPreview from '../ui/EmailPreview';
 import { act, api, bootStore, navigate, refreshBoot, setLeaveGuard, toast, toastError, useApi } from '../lib/core';
 import { num } from '../lib/format';
-import { PRIORITY } from '../lib/labels';
 import MailboxPanel from './Mailbox';
-import { Avatar, Badge, Banner, Button, Card, Checkbox, Choice, CopyField, Disclosure, Input, Link, Modal, PageHeader, Rows, Select, Skeleton, Textarea, Toggle, cx, useConfirm } from '../ui';
+import AiSettings from './AiSettings';
+import { Avatar, Banner, Button, Card, Checkbox, Choice, CopyField, Disclosure, Input, Link, Modal, PageHeader, Rows, Select, Skeleton, Textarea, Toggle, cx, useConfirm } from '../ui';
+import CronHelp from '../ui/CronHelp';
 
 const TABS = {
   mailbox: ['Mailbox & email', 'Where replies come from, and how email gets in and out.'],
@@ -22,6 +23,7 @@ const TABS = {
   team: ['Team', 'Who can use the inbox, and who can change settings.'],
   woo: ['WooCommerce', 'Customers and orders from your store.'],
   'self-service': ['Customer self-service', 'Customers track their orders themselves in the help widget.'],
+  ai: ['AI', 'Reply drafts and rewrites with your own Claude or OpenAI key.'],
   tools: ['Tools', 'Background jobs and system details.'],
 };
 
@@ -478,6 +480,8 @@ export default function Settings({ params }) {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [testTo, setTestTo] = useState('');
+  const [part, setPart] = useState(''); // mailbox tab: the part opened by an Edit link in the summary
+  const [advOpen, setAdvOpen] = useState(false);
 
   useEffect(() => {
     if (q.data && !dirty) setV(q.data.values);
@@ -523,7 +527,17 @@ export default function Settings({ params }) {
   };
   const sec = { v, has: d.has, set, clear };
   const driver = v.driver || 'wp_mail';
-  const saveBar = !['team', 'tags', 'forms'].includes(tab);
+  const mailboxOn = ['imap', 'oauth'].includes(v.mailbox_mode);
+  const editPart = (x) => {
+    setPart(x);
+    setTimeout(() => {
+      const el = document.getElementById('m-part-' + x);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (x === 'from') el.querySelector('input').focus({ preventScroll: true });
+    }, 50);
+  };
+  const saveBar = !['team', 'tags', 'forms', 'ai'].includes(tab);
 
   return (
     <>
@@ -531,84 +545,101 @@ export default function Settings({ params }) {
 
       {tab === 'mailbox' && (
         <div className="m-stack">
-          <MailboxPanel onChange={() => !dirty && q.reload()} />
-          <Card>
-            <Section title="Replies come from" text="Customers see this name and address on every reply.">
-              <div className="m-form-row">
-                {inp('support_from_name', 'From name')}
-                {inp('support_from_email', 'Support email', { type: 'email', hint: 'e.g. support@yourshop.com — use a domain you own.' })}
-              </div>
-              <Textarea label="Team signature" rows={3} value={v.support_signature} onChange={(e) => set('support_signature', e.target.value)} hint="Used by auto replies. Each teammate can add their own in My signature." />
-            </Section>
-            <Section title="Sending email" text="How replies leave your site. Pick the service you already use.">
-              <div className="m-provider-grid">
-                {PROVIDERS.map(([k, l, h]) => (
-                  <button key={k} type="button" className={cx('m-provider', driver === k && 'is-active')} onClick={() => set('driver', k)}>
-                    <strong>
-                      {l} {driver === k && <Check size={14} className="m-t-brand" />}
-                    </strong>
-                    <small>{h}</small>
-                  </button>
-                ))}
-              </div>
-              <div style={{ marginTop: 14 }}>
-                {driver === 'ses' && (
-                  <>
-                    <div className="m-form-row">
-                      {inp('ses_key', 'Access key ID')}
-                      {inp('ses_region', 'Region', { hint: 'e.g. us-east-1' })}
-                    </div>
-                    <Secret k="ses_secret" label="Secret access key" {...sec} />
-                  </>
-                )}
-                {driver === 'sendgrid' && <Secret k="sendgrid_key" label="SendGrid API key" {...sec} />}
-                {driver === 'mailgun' && (
-                  <>
-                    <Secret k="mailgun_key" label="Mailgun API key" {...sec} />
-                    <div className="m-form-row">
-                      {inp('mailgun_domain', 'Sending domain', { placeholder: 'mg.yourshop.com' })}
-                      <Select label="Region" options={[{ value: 'us', label: 'US' }, { value: 'eu', label: 'EU' }]} value={v.mailgun_region} onChange={(x) => set('mailgun_region', x)} />
-                    </div>
-                  </>
-                )}
-                {driver === 'postmark' && <Secret k="postmark_token" label="Server token" {...sec} />}
-                {driver === 'brevo' && <Secret k="brevo_key" label="Brevo API key" {...sec} />}
-                {driver === 'smtp' && (
-                  <>
-                    <div className="m-form-row m-form-row-3">
-                      {inp('smtp_host', 'Host', { placeholder: 'smtp.yourhost.com' })}
-                      {inp('smtp_port', 'Port', { type: 'number' })}
-                      <Select label="Security" options={[{ value: 'tls', label: 'TLS (587)' }, { value: 'ssl', label: 'SSL (465)' }, { value: '', label: 'None' }]} value={v.smtp_secure} onChange={(x) => set('smtp_secure', x)} />
-                    </div>
-                    {inp('smtp_user', 'Username')}
-                    <Secret k="smtp_pass" label="Password" {...sec} />
-                  </>
-                )}
-                {driver === 'wp_mail' && <p className="m-muted m-small">Uses WordPress’ own mail. Fine if you already have an SMTP plugin; otherwise mail may land in spam.</p>}
-              </div>
-              <div className="m-row" style={{ marginTop: 12 }}>
-                <Input value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder={b.user.email} aria-label="Send a test to" className="m-grow" />
-                <ToolButton tool="test_email" body={{ to: testTo }} icon={Send} disabled={dirty} title={dirty ? 'Save first' : ''}>
-                  Send test
-                </ToolButton>
-              </div>
-            </Section>
-            <Section title="Receiving email by webhook" text="Only if you use an inbound email service (Postmark, Mailgun, SendGrid, Amazon SES): point it to this URL. With a mailbox connected above, you do not need this.">
-              <CopyField label="Inbound webhook URL" value={d.urls.inbound} hint="Secret: anyone with it can create conversations." />
-              <CopyField label="Create a conversation from anywhere (API)" value={d.urls.tickets} hint='POST JSON: {"email","name","subject","message"}' />
-              <Toggle label="Reply-to with a per-conversation address" hint="support+abc123@… so replies always land in the right conversation, even with a changed subject. Your provider must accept plus addresses." checked={on('support_plus_address')} onChange={(x) => set('support_plus_address', x ? 1 : 0)} />
-              <Button
-                size="sm"
-                variant="ghost"
-                icon={RefreshCcw}
-                onClick={async () => {
-                  if (!(await confirm({ title: 'Make new secret URLs?', text: 'The old URLs stop working right away. Update them at your email provider.', confirm: 'Make new URLs' }))) return;
-                  (await act(api('/tools/new_token', { method: 'POST' }))) && q.reload();
-                }}
-              >
-                Make new secret URLs
-              </Button>
-            </Section>
+          <MailboxPanel onChange={() => !dirty && q.reload()} reply={mailboxOn && { name: v.support_from_name, email: v.support_from_email, signature: v.support_signature }} onEdit={editPart} />
+          {(!mailboxOn || part === 'from') && (
+            <Card id="m-part-from">
+              <Section title="Replies come from" text="Customers see this name and address on every reply.">
+                <div className="m-form-row">
+                  {inp('support_from_name', 'From name')}
+                  {inp('support_from_email', 'Support email', { type: 'email', hint: 'e.g. support@yourshop.com — use a domain you own.' })}
+                </div>
+                <Textarea label="Team signature" rows={3} value={v.support_signature} onChange={(e) => set('support_signature', e.target.value)} hint="Used by auto replies. Each teammate can add their own in My signature." />
+              </Section>
+            </Card>
+          )}
+          <Card className="m-mailbox-advanced">
+            <Disclosure
+              label="Advanced: other sending services, webhook, alerts"
+              id="m-part-sending"
+              open={part === 'sending' || advOpen}
+              onToggle={(x) => {
+                setAdvOpen(x);
+                if (!x) setPart('');
+              }}
+            >
+              <Section title="Sending email" text="How replies leave your site. Pick the service you already use.">
+                <div className="m-provider-grid">
+                  {PROVIDERS.map(([k, l, h]) => (
+                    <button key={k} type="button" className={cx('m-provider', driver === k && 'is-active')} onClick={() => set('driver', k)}>
+                      <strong>
+                        {l} {driver === k && <Check size={14} className="m-t-brand" />}
+                      </strong>
+                      <small>{h}</small>
+                    </button>
+                  ))}
+                </div>
+                <div style={{ marginTop: 14 }}>
+                  {driver === 'ses' && (
+                    <>
+                      <div className="m-form-row">
+                        {inp('ses_key', 'Access key ID')}
+                        {inp('ses_region', 'Region', { hint: 'e.g. us-east-1' })}
+                      </div>
+                      <Secret k="ses_secret" label="Secret access key" {...sec} />
+                    </>
+                  )}
+                  {driver === 'sendgrid' && <Secret k="sendgrid_key" label="SendGrid API key" {...sec} />}
+                  {driver === 'mailgun' && (
+                    <>
+                      <Secret k="mailgun_key" label="Mailgun API key" {...sec} />
+                      <div className="m-form-row">
+                        {inp('mailgun_domain', 'Sending domain', { placeholder: 'mg.yourshop.com' })}
+                        <Select label="Region" options={[{ value: 'us', label: 'US' }, { value: 'eu', label: 'EU' }]} value={v.mailgun_region} onChange={(x) => set('mailgun_region', x)} />
+                      </div>
+                    </>
+                  )}
+                  {driver === 'postmark' && <Secret k="postmark_token" label="Server token" {...sec} />}
+                  {driver === 'brevo' && <Secret k="brevo_key" label="Brevo API key" {...sec} />}
+                  {driver === 'smtp' && (
+                    <>
+                      <div className="m-form-row m-form-row-3">
+                        {inp('smtp_host', 'Host', { placeholder: 'smtp.yourhost.com' })}
+                        {inp('smtp_port', 'Port', { type: 'number' })}
+                        <Select label="Security" options={[{ value: 'tls', label: 'TLS (587)' }, { value: 'ssl', label: 'SSL (465)' }, { value: '', label: 'None' }]} value={v.smtp_secure} onChange={(x) => set('smtp_secure', x)} />
+                      </div>
+                      {inp('smtp_user', 'Username')}
+                      <Secret k="smtp_pass" label="Password" {...sec} />
+                    </>
+                  )}
+                  {driver === 'wp_mail' && <p className="m-muted m-small">Uses WordPress’ own mail. Fine if you already have an SMTP plugin; otherwise mail may land in spam.</p>}
+                </div>
+                <div className="m-row" style={{ marginTop: 12 }}>
+                  <Input value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder={b.user.email} aria-label="Send a test to" className="m-grow" />
+                  <ToolButton tool="test_email" body={{ to: testTo }} icon={Send} disabled={dirty} title={dirty ? 'Save first' : ''}>
+                    Send test
+                  </ToolButton>
+                </div>
+              </Section>
+              <Section title="Receiving email by webhook" text="Only if you use an inbound email service (Postmark, Mailgun, SendGrid, Amazon SES): point it to this URL. With a mailbox connected above, you do not need this.">
+                <CopyField label="Inbound webhook URL" value={d.urls.inbound} hint="Secret: anyone with it can create conversations." />
+                <CopyField label="Create a conversation from anywhere (API)" value={d.urls.tickets} hint='POST JSON: {"email","name","subject","message"}' />
+                <Toggle label="Reply-to with a per-conversation address" hint="support+abc123@… so replies always land in the right conversation, even with a changed subject. Your provider must accept plus addresses." checked={on('support_plus_address')} onChange={(x) => set('support_plus_address', x ? 1 : 0)} />
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon={RefreshCcw}
+                  onClick={async () => {
+                    if (!(await confirm({ title: 'Make new secret URLs?', text: 'The old URLs stop working right away. Update them at your email provider.', confirm: 'Make new URLs' }))) return;
+                    (await act(api('/tools/new_token', { method: 'POST' }))) && q.reload();
+                  }}
+                >
+                  Make new secret URLs
+                </Button>
+              </Section>
+              <Section title="Alerts" text="Managers get a note and an email once per problem.">
+                {inp('mail_quiet_hours', 'Warn me when no email arrives for (hours)', { type: 'number', min: 0, hint: '0 = never.' })}
+              </Section>
+            </Disclosure>
           </Card>
         </div>
       )}
@@ -843,6 +874,8 @@ export default function Settings({ params }) {
         </Card>
       )}
 
+      {tab === 'ai' && <AiSettings />}
+
       {tab === 'tools' && (
         <div className="m-stack">
           <Card>
@@ -856,6 +889,9 @@ export default function Settings({ params }) {
                   See all jobs
                 </Button>
               </div>
+              <Disclosure label="Run the jobs from your server (when the site has few visitors or WP-Cron is off)">
+                <CronHelp cron={{ url: d.urls.cron, command: d.urls.cron_command }} />
+              </Disclosure>
             </Section>
             <Section title="System">
               <Rows rows={[['Mello', d.system.version], ['WordPress', d.system.wp], ['PHP', d.system.php], ['Email via', d.system.driver], ['Time zone', d.system.timezone], ...d.system.counts.map((c) => [c.label, num(c.value)])]} />

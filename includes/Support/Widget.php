@@ -8,12 +8,9 @@ defined( 'ABSPATH' ) || exit;
 /** The help widget on the site: search answers, send a message, or chat live. [mellodesk_widget] puts it on one page only. */
 class Widget {
 
-	private static $forced = false;
-
 	public static function hooks() {
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
 		add_shortcode( 'mellodesk_widget', function () {
-			self::$forced = true;
 			self::assets();
 			return '';
 		} );

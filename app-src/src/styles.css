@@ -1378,6 +1378,8 @@ a.m-list-row:hover { background: #fbfaf7; }
 .ms-word { font-size: 12px; font-weight: 600; }
 .ms-text { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
 .ms-problem { margin: 6px 0 0; padding: 8px 12px; border-radius: 8px; background: #fef3f2; color: #b42318; font-size: 13.5px; }
+.m-cron-help { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.m-cron-help ol { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; color: var(--ink-2); }
 .ms-steps { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; display: flex; gap: 6px 16px; flex-wrap: wrap; }
 .ms-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .ms-acts:empty { display: none; }
@@ -1455,3 +1457,41 @@ a.m-list-row:hover { background: #fbfaf7; }
 .mp-file b { color: var(--mello); }
 .mp-req { color: #b91c1c; }
 .mp-btn { display: inline-block; background: var(--mello); color: #fff; border-radius: 8px; padding: 9px 18px; font-weight: 600; margin-top: 4px; }
+
+/* Settings → AI: connection test result (MEL-13) */
+.m-ai-test { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.45; }
+.m-ai-test svg { flex: none; margin-top: 2px; }
+.m-ai-test.is-ok { background: #ecfdf3; color: #05603a; }
+.m-ai-test.is-bad { background: #fef3f2; color: #b42318; }
+
+/* A screen that failed (MEL-148): plain words, actions, details for support. */
+.m-crash { max-width: 640px; margin: 48px auto; padding: 28px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 12px; }
+.m-crash > svg { color: var(--amber); }
+.m-crash h2 { margin: 0; font-size: 20px; }
+.m-crash p { margin: 0; color: var(--muted); }
+.m-crash details { font-size: 13px; color: var(--muted); }
+.m-crash pre { white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; background: var(--surface-2); padding: 10px; border-radius: var(--radius-sm); }
+
+/* ---------- 1.2.0 (MEL-124): guided mailbox setup ---------- */
+.m-wizard .m-steps { margin-bottom: 16px; }
+.m-wizard-picker { margin: 4px 0 14px; }
+.m-wizard-picker .m-label { font-weight: 600; margin: 0 0 8px; }
+.m-wizard-steps { margin: 0 0 14px; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; }
+.m-wizard-steps a { font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+.m-wizard-manual { margin-bottom: 4px; }
+.m-wizard-busy { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; }
+.m-wizard-raw { white-space: pre-wrap; word-break: break-word; font-size: 12px; background: var(--surface-2); border-radius: 8px; padding: 8px 10px; margin: 8px 0 0; }
+.m-wizard-done p { margin: 12px 0; }
+.m-mailbox-test { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 14px 0 4px; }
+.m-mailbox-summary { margin: 16px 0 0; border: 1px solid var(--line); border-radius: 12px; }
+.m-mailbox-summary > div { display: grid; grid-template-columns: 120px 1fr auto; gap: 10px; align-items: baseline; padding: 10px 14px; }
+.m-mailbox-summary > div + div { border-top: 1px solid var(--line); }
+.m-mailbox-summary dt { color: var(--muted); font-size: 13px; }
+.m-mailbox-summary dd { margin: 0; overflow-wrap: anywhere; }
+.m-mailbox-advanced .m-disclosure-body > .m-settings-section:first-child { margin-top: 6px; }
+@container mapp (max-width: 560px) { .m-mailbox-summary > div { grid-template-columns: 1fr auto; } .m-mailbox-summary dd { grid-column: 1 / -1; grid-row: 2; } }
+@container mapp (max-width: 560px) {
+  .m-wizard .m-steps { flex-wrap: nowrap; }
+  .m-wizard .m-step-sep { width: 16px; margin: 0 6px; }
+  .m-wizard .m-step:not(.is-active) { font-size: 0; gap: 0; } /* numbers only, the current step keeps its name */
+}

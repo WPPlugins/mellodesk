@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, ExternalLink, FileText, Plus, RotateCcw, Save, Trash2, Lock, PencilLine } from 'lucide-react';
 import { api, bootStore, setLeaveGuard, toast, toastError, useApi } from '../lib/core';
-import { Badge, Banner, Button, Card, Checkbox, Choice, CopyField, Input, Select, Skeleton, Textarea, Toggle, cx, useConfirm } from '../ui';
+import { Badge, Button, Card, Checkbox, Choice, CopyField, Input, Select, Skeleton, Textarea, Toggle, cx, useConfirm } from '../ui';
 import { TOPIC_ICONS, TopicIcon } from '../lib/topicIcons';
 
 const CHOICE_TYPES = ['select', 'radio', 'checkbox'];
@@ -96,7 +96,7 @@ function PageSetup({ page, onDone }) {
 function Preview({ form, woo }) {
   const [topic, setTopic] = useState('');
   const s = form.settings;
-  const topics = s.topics_on ? form.topics : [];
+  const topics = useMemo(() => (s.topics_on ? form.topics : []), [s.topics_on, form.topics]);
   useEffect(() => {
     if (topic && !topics.some((t) => t.id === topic)) setTopic('');
   }, [topics, topic]);
@@ -404,16 +404,15 @@ export default function SupportForm() {
     setLeaveGuard(dirty ? () => 'You have unsaved changes to the support form. Leave without saving?' : null);
     return () => setLeaveGuard(null);
   }, [dirty]);
-  const fieldsDefs = b.fields || {};
-  const saveOptions = useMemo(
-    () => [
+  const saveOptions = useMemo(() => {
+    const fieldsDefs = b.fields || {};
+    return [
       { value: 'answers', label: 'The ticket (shown under “From the support form”)' },
       { value: 'phone', label: 'The customer’s phone number' },
       ...(fieldsDefs.ticket || []).map((x) => ({ value: `ticket:${x.key}`, label: `Conversation field: ${x.label}`, group: 'Your custom fields' })),
       ...(fieldsDefs.contact || []).map((x) => ({ value: `contact:${x.key}`, label: `Customer field: ${x.label}`, group: 'Your custom fields' })),
-    ],
-    [fieldsDefs]
-  );
+    ];
+  }, [b.fields]);
   if (!q.data || !form) return <Skeleton rows={10} />;
   const d = q.data;
   const s = form.settings;

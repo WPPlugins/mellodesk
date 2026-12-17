@@ -45,10 +45,6 @@ class Orders {
 		return wc_get_orders( array( 'billing_email' => $email, 'limit' => $limit, 'orderby' => 'date', 'order' => 'DESC', 'type' => 'shop_order' ) );
 	}
 
-	public static function is_shipped( \WC_Order $o ) {
-		return $o->get_status() === 'completed' || (bool) Adapters\Shipping::tracking( $o );
-	}
-
 	public static function needs_shipping( \WC_Order $o ) {
 		foreach ( $o->get_items() as $item ) {
 			$p = is_callable( array( $item, 'get_product' ) ) ? $item->get_product() : null;

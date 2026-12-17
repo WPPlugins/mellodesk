@@ -34,7 +34,7 @@ class Inbound {
 				return 'ignored';
 			}
 			$in = Mime::parse( $raw );
-		} elseif ( $r->get_param( 'raw' ) || $r->get_param( 'email' ) && strpos( (string) $r->get_param( 'email' ), "\n" ) !== false ) {
+		} elseif ( $r->get_param( 'raw' ) || ( $r->get_param( 'email' ) && strpos( (string) $r->get_param( 'email' ), "\n" ) !== false ) ) {
 			$in = Mime::parse( (string) ( $r->get_param( 'raw' ) ?: $r->get_param( 'email' ) ) ); // SendGrid "raw" mode
 		} else {
 			$in = self::fields( is_array( $json ) ? $json : $r->get_params() );
@@ -161,7 +161,7 @@ class Inbound {
 		$cc = array_merge( $cc, Mime::addresses( (string) self::get( $p, 'Cc|cc' ) ) );
 		// Contact forms send from the site with the customer in Reply-To.
 		list( $rname, $remail ) = Mime::address( (string) ( self::get( $p, 'ReplyTo|Reply-To|reply_to' ) ?: ( $headers['reply-to'] ?? '' ) ) );
-		if ( $remail !== '' && $remail !== $email && is_email( $remail ) && Mime::robotSender( $email ) ) {
+		if ( $remail !== '' && $remail !== $email && is_email( $remail ) && Mime::robot_sender( $email ) ) {
 			$email = $remail;
 			$name  = $rname ?: null;
 		}
@@ -169,7 +169,7 @@ class Inbound {
 			'email'       => $email,
 			'name'        => $name,
 			'subject'     => (string) self::get( $p, 'Subject|subject' ),
-			'body'        => ( $html !== '' ? Mime::htmlToText( $html ) : '' ) ?: Mime::tidyPlain( $text ),
+			'body'        => ( $html !== '' ? Mime::html_to_text( $html ) : '' ) ?: Mime::tidy_plain( $text ),
 			'message_id'  => self::get( $p, 'MessageID|Message-Id|message_id' ) ?: ( $headers['message-id'] ?? null ),
 			'in_reply_to' => self::get( $p, 'In-Reply-To|in_reply_to' ) ?: ( $headers['in-reply-to'] ?? null ),
 			'references'  => preg_split( '/\s+/', trim( (string) ( self::get( $p, 'References' ) ?: ( $headers['references'] ?? '' ) ) ), -1, PREG_SPLIT_NO_EMPTY ),

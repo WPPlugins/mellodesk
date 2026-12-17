@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 class Detect {
 
 	const PRESETS = array(
-		'google'    => array( 'label' => 'Gmail / Google Workspace', 'imap' => array( 'imap.gmail.com', 993, 'ssl' ), 'smtp' => array( 'smtp.gmail.com', 587, 'tls' ), 'oauth' => 'google', 'note' => 'Use “Connect Google” (recommended), or turn on 2-step verification and create an app password at myaccount.google.com/apppasswords.' ),
+		'google'    => array( 'label' => 'Gmail / Google Workspace', 'imap' => array( 'imap.gmail.com', 993, 'ssl' ), 'smtp' => array( 'smtp.gmail.com', 587, 'tls' ), 'oauth' => 'google', 'note' => 'Turn on 2-step verification, then create an app password at myaccount.google.com/apppasswords and paste it below. If this site has Google sign-in set up, “Connect Google” works too.' ),
 		'microsoft' => array( 'label' => 'Outlook / Microsoft 365', 'imap' => array( 'outlook.office365.com', 993, 'ssl' ), 'smtp' => array( 'smtp.office365.com', 587, 'tls' ), 'oauth' => 'microsoft', 'note' => 'Microsoft blocks passwords for mail apps. Use “Connect Microsoft”.' ),
 		'zoho'      => array( 'label' => 'Zoho Mail', 'imap' => array( 'imap.zoho.com', 993, 'ssl' ), 'smtp' => array( 'smtp.zoho.com', 465, 'ssl' ), 'note' => 'Turn on IMAP access in Zoho Mail settings. With 2-factor login, use an app-specific password.' ),
 		'zoho_in'   => array( 'label' => 'Zoho Mail (India)', 'imap' => array( 'imap.zoho.in', 993, 'ssl' ), 'smtp' => array( 'smtp.zoho.in', 465, 'ssl' ), 'note' => 'Turn on IMAP access in Zoho Mail settings.' ),
@@ -40,46 +40,101 @@ class Detect {
 	/** Tests replace this: callable(domain): list of MX hosts. */
 	public static $mx = null;
 
+	/**
+	 * The six answers to "Where is this email hosted?" (shown when detection is wrong or unsure).
+	 * hosting = ordinary web hosting (cPanel, Plesk, DirectAdmin); other = the owner types the servers.
+	 */
+	const HOSTED = array( 'google', 'microsoft', 'zoho', 'hostinger', 'hosting', 'other' );
+
+	/** Guess the provider from the address (known domains first, then MX records). */
 	public static function guess( $email ) {
+		list( $email, $domain ) = self::split( $email );
+		$key = self::DOMAINS[ $domain ] ?? null;
+		$mx  = array();
+		if ( ! $key ) {
+			$mx  = self::mx_hosts( $domain );
+			$key = self::from_mx( $mx );
+		}
+		return $key ? self::preset( $key, $email, $mx ) : self::hosting( $email, $domain, $mx );
+	}
+
+	/** Settings for a provider the owner picked under "Where is this email hosted?". */
+	public static function for_provider( $email, $key ) {
+		list( $email, $domain ) = self::split( $email );
+		if ( isset( self::PRESETS[ $key ] ) ) {
+			return self::preset( $key, $email, array() );
+		}
+		$g = self::hosting( $email, $domain, self::mx_hosts( $domain ) );
+		if ( $key === 'other' ) {
+			$g['provider'] = 'other';
+			$g['label']    = 'Something else';
+			$g['note']     = 'Type the server settings your email provider gives for mail apps (often under “IMAP settings”).';
+		}
+		return $g;
+	}
+
+	/**
+	 * Server names worth trying for mail on ordinary hosting, best first: mail.<domain>,
+	 * the MX server (its own certificate is valid when mail lives on a shared server), imap.<domain>.
+	 */
+	public static function hosting_hosts( $domain, array $mx ) {
+		$hosts = array( 'mail.' . $domain );
+		if ( $mx ) {
+			$hosts[] = $mx[0];
+		}
+		$hosts[] = 'imap.' . $domain;
+		return array_values( array_unique( $hosts ) );
+	}
+
+	private static function split( $email ) {
 		$email  = strtolower( trim( (string) $email ) );
 		$domain = substr( strrchr( $email, '@' ) ?: '', 1 );
 		if ( ! $domain ) {
 			throw new \RuntimeException( 'Type the full email address, like support@yourshop.com.' );
 		}
-		$key = self::DOMAINS[ $domain ] ?? null;
-		$mx  = array();
-		if ( ! $key ) {
-			$mx = self::mx_hosts( $domain );
-			foreach ( $mx as $host ) {
-				foreach ( self::MX as $suffix => $k ) {
-					if ( substr( $host, -strlen( $suffix ) ) === $suffix ) {
-						$key = $k;
-						break 2;
-					}
+		return array( $email, $domain );
+	}
+
+	private static function from_mx( array $mx ) {
+		foreach ( $mx as $host ) {
+			foreach ( self::MX as $suffix => $k ) {
+				if ( substr( $host, -strlen( $suffix ) ) === $suffix ) {
+					return $k;
 				}
 			}
 		}
-		if ( $key ) {
-			$p = self::PRESETS[ $key ];
-			return array(
-				'provider' => $key, 'label' => $p['label'], 'note' => $p['note'], 'oauth' => $p['oauth'] ?? null,
-				'imap_host' => $p['imap'][0], 'imap_port' => $p['imap'][1], 'imap_secure' => $p['imap'][2],
-				'smtp_host' => $p['smtp'][0], 'smtp_port' => $p['smtp'][1], 'smtp_secure' => $p['smtp'][2],
-				'user' => $email, 'mx' => $mx,
-			);
-		}
-		// Own domain on ordinary hosting (cPanel, Plesk, DirectAdmin): mail.<domain> is the usual name.
-		$host = 'mail.' . $domain;
-		if ( $mx && strpos( $mx[0], $domain ) === false ) {
-			$host = $mx[0]; // mail is on another server: its MX name usually has a valid certificate
-		}
+		return null;
+	}
+
+	private static function preset( $key, $email, array $mx ) {
+		$p = self::PRESETS[ $key ];
 		return array(
-			'provider' => 'other', 'label' => 'Your hosting mail (cPanel, Plesk…)', 'oauth' => null,
-			'note' => 'These are the usual settings. Your host’s “Email accounts → Connect devices” page shows the exact ones.',
+			'provider' => $key, 'hosted' => self::hosted( $key ), 'label' => $p['label'], 'note' => $p['note'], 'oauth' => $p['oauth'] ?? null,
+			'imap_host' => $p['imap'][0], 'imap_port' => $p['imap'][1], 'imap_secure' => $p['imap'][2],
+			'smtp_host' => $p['smtp'][0], 'smtp_port' => $p['smtp'][1], 'smtp_secure' => $p['smtp'][2],
+			'user' => $email, 'mx' => $mx,
+		);
+	}
+
+	/** Own domain on ordinary hosting (cPanel, Plesk, DirectAdmin). */
+	private static function hosting( $email, $domain, array $mx ) {
+		// mail.<domain> is the usual name; when mail is on another server, its MX name usually has a valid certificate.
+		$host = $mx && strpos( $mx[0], $domain ) === false ? $mx[0] : 'mail.' . $domain;
+		return array(
+			'provider' => 'hosting', 'hosted' => 'hosting', 'label' => 'Your web hosting (cPanel, hPanel, Plesk…)', 'oauth' => null,
+			'note' => 'Use the password of this email account, the one you type in webmail.',
 			'imap_host' => $host, 'imap_port' => 993, 'imap_secure' => 'ssl',
 			'smtp_host' => $host, 'smtp_port' => 465, 'smtp_secure' => 'ssl',
 			'user' => $email, 'mx' => $mx,
 		);
+	}
+
+	/** Which "Where is this email hosted?" answer a provider belongs to (Yahoo, iCloud… are "other"). */
+	private static function hosted( $key ) {
+		if ( strpos( $key, 'zoho' ) === 0 ) {
+			return 'zoho';
+		}
+		return in_array( $key, self::HOSTED, true ) ? $key : 'other';
 	}
 
 	public static function mx_hosts( $domain ) {

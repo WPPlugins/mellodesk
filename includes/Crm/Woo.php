@@ -102,7 +102,7 @@ class Woo {
 		if ( ! self::active() || get_option( 'mellodesk_woo_backfill_started' ) || get_option( 'mellodesk_woo_backfill_finished' ) ) {
 			return;
 		}
-		add_option( 'mellodesk_woo_backfill_started', time(), '', 'no' );
+		add_option( 'mellodesk_woo_backfill_started', time(), '', false );
 		update_option( 'mellodesk_woo_backfill_done', 0, false );
 		Queue::now( 'mellodesk_woo_backfill', array( 1 ) );
 	}
@@ -151,7 +151,7 @@ class Woo {
 				'number'   => $o->get_order_number(),
 				'date'     => $o->get_date_created() ? $o->get_date_created()->date_i18n( get_option( 'date_format' ) ) : '',
 				'status'   => wc_get_order_status_name( $o->get_status() ),
-				'total'    => \MelloDesk\Crm\Woo::plain( wc_price( $o->get_total(), array( 'currency' => $o->get_currency() ) ) ),
+				'total'    => self::plain( wc_price( $o->get_total(), array( 'currency' => $o->get_currency() ) ) ),
 				'items'    => $items,
 				'tracking' => $o->get_meta( '_tracking_number' ),
 				'url'      => $o->get_edit_order_url(),

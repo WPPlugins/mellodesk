@@ -3,7 +3,7 @@ import { Ban, Crown, Download, ExternalLink, Mail, MessageSquarePlus, Pencil, Sh
 import { act, api, bootStore, navigate, useApi, useDebounced } from '../lib/core';
 import { ago, date, dateTime, plural } from '../lib/format';
 import { RATING, STATUS } from '../lib/labels';
-import { Avatar, Badge, Button, Card, Checkbox, Drawer, Empty, Input, Loader, Menu, Modal, PageHeader, Pagination, SearchInput, Select, TagInput, Textarea, Toggle, cx, useConfirm } from '../ui';
+import { Avatar, Badge, Button, Card, Checkbox, Drawer, Empty, Input, Loader, Menu, PageHeader, Pagination, SearchInput, Select, TagInput, Textarea, cx, useConfirm } from '../ui';
 
 const SHOW = { '': 'All customers', open: 'With open conversations', vip: 'VIP customers', buyers: 'Have ordered', unhappy: 'Unhappy', blocked: 'Blocked' };
 

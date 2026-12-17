@@ -116,8 +116,9 @@ class KbApi extends Base {
 		}
 		$slug = sanitize_title( self::str( $r, 'slug' ) ?: $name ) ?: 'category';
 		$base = $slug;
-		for ( $i = 2; $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE slug = %s AND id <> %d', Db::t( 'kb_categories' ), $slug, $id ) ); $i++ ) {
-			$slug = $base . '-' . $i;
+		$i    = 2;
+		while ( $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE slug = %s AND id <> %d', Db::t( 'kb_categories' ), $slug, $id ) ) ) {
+			$slug = $base . '-' . ( $i++ );
 		}
 		$data = array( 'name' => mb_substr( $name, 0, 150 ), 'slug' => $slug, 'description' => self::text( $r, 'description' ), 'sort' => self::int( $r, 'sort' ) );
 		if ( $id ) {

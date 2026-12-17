@@ -3,10 +3,10 @@ namespace MelloDesk\Api;
 
 use MelloDesk\Crypt;
 use MelloDesk\Settings;
+use MelloDesk\Mail\Connect;
 use MelloDesk\Mail\Detect;
 use MelloDesk\Mail\Health;
 use MelloDesk\Mail\Mailbox;
-use MelloDesk\Mail\Mailer;
 use MelloDesk\Mail\OAuth;
 
 defined( 'ABSPATH' ) || exit;
@@ -17,8 +17,8 @@ class MailboxApi extends Base {
 	public static function routes() {
 		self::route( 'GET', '/mailbox', array( __CLASS__, 'show' ), 'manage' );
 		self::route( 'POST', '/mailbox/detect', array( __CLASS__, 'detect' ), 'manage' );
-		self::route( 'POST', '/mailbox/test', array( __CLASS__, 'test' ), 'manage' );
-		self::route( 'POST', '/mailbox/save', array( __CLASS__, 'save' ), 'manage' );
+		self::route( 'POST', '/mailbox/connect', array( __CLASS__, 'connect' ), 'manage' );
+		self::route( 'POST', '/mailbox/dismiss', array( __CLASS__, 'dismiss' ), 'manage' );
 		self::route( 'POST', '/mailbox/fetch', array( __CLASS__, 'fetch' ), 'manage' );
 		self::route( 'POST', '/mailbox/roundtrip', array( __CLASS__, 'roundtrip' ), 'manage' );
 		self::route( 'GET', '/mailbox/roundtrip', array( __CLASS__, 'roundtrip_check' ), 'manage' );
@@ -44,11 +44,15 @@ class MailboxApi extends Base {
 				'built_in'     => defined( 'MELLODESK_GOOGLE_CLIENT_ID' ) || defined( 'MELLODESK_MS_CLIENT_ID' ),
 			),
 			'from'     => Settings::get( 'support_from_email' ),
-			'quiet_hours' => (int) Settings::get( 'mail_quiet_hours', 48 ),
 		);
 	}
 
+	/** Step 1 of the wizard: who hosts this address. With provider set, the owner's own answer to "Where is this email hosted?". */
 	public static function detect( \WP_REST_Request $r ) {
+		$provider = sanitize_key( self::str( $r, 'provider' ) );
+		if ( $provider && in_array( $provider, Detect::HOSTED, true ) ) {
+			return Detect::for_provider( self::str( $r, 'email' ), $provider );
+		}
 		return Detect::guess( self::str( $r, 'email' ) );
 	}
 
@@ -61,12 +65,12 @@ class MailboxApi extends Base {
 				$in[ $k ] = sanitize_text_field( (string) $raw[ $k ] );
 			}
 		}
-		foreach ( array( 'imap_secure', 'smtp_secure', 'provider', 'mode' ) as $k ) {
+		foreach ( array( 'imap_secure', 'smtp_secure', 'provider' ) as $k ) {
 			if ( isset( $raw[ $k ] ) ) {
 				$in[ $k ] = sanitize_key( (string) $raw[ $k ] );
 			}
 		}
-		foreach ( array( 'imap_port', 'smtp_port', 'imap_import_days', 'quiet_hours' ) as $k ) {
+		foreach ( array( 'imap_port', 'smtp_port', 'imap_import_days' ) as $k ) {
 			if ( isset( $raw[ $k ] ) ) {
 				$in[ $k ] = absint( $raw[ $k ] );
 			}
@@ -88,53 +92,39 @@ class MailboxApi extends Base {
 		return $in;
 	}
 
-	/** Try reading and (optionally) sending with what the owner typed. Saves nothing. */
-	public static function test( \WP_REST_Request $r ) {
-		$in  = self::params( $r );
-		$out = array( 'imap' => null, 'smtp' => null );
-		try {
-			$out['imap'] = Mailbox::test( $in );
-		} catch ( \Throwable $e ) {
-			$out['imap'] = array( 'ok' => false, 'error' => $e->getMessage() );
-		}
-		if ( ! empty( $in['use_smtp'] ) ) {
-			$smtp = array(
-				'smtp_host' => $in['smtp_host'] ?? '', 'smtp_port' => $in['smtp_port'] ?? 587, 'smtp_secure' => $in['smtp_secure'] ?? 'tls',
-				'smtp_user' => $in['smtp_user'] ?? ( $in['imap_user'] ?? '' ), 'smtp_pass' => ( $in['smtp_pass'] ?? '' ) ?: ( $in['imap_pass'] ?? '' ),
-			);
-			if ( $smtp['smtp_pass'] === '' ) {
-				$smtp['smtp_pass'] = Crypt::dec( Settings::get( 'smtp_pass' ) ) ?: Crypt::dec( Settings::get( 'imap_pass' ) );
-			}
-			try {
-				Mailer::smtp_test( false, $smtp );
-				$out['smtp'] = array( 'ok' => true );
-			} catch ( \Throwable $e ) {
-				$out['smtp'] = array( 'ok' => false, 'error' => $e->getMessage() );
-			}
-		}
-		$out['ok'] = ! empty( $out['imap']['ok'] ) && ( empty( $in['use_smtp'] ) || ! empty( $out['smtp']['ok'] ) );
-		return $out;
-	}
-
-	public static function save( \WP_REST_Request $r ) {
+	/**
+	 * The one Connect button: find server settings that work (trying the usual ones), then save them.
+	 * Nothing is saved unless reading (and sending, when asked) really works.
+	 */
+	public static function connect( \WP_REST_Request $r ) {
 		$in = self::params( $r );
-		if ( ( $in['mode'] ?? 'imap' ) === 'webhook' ) {
-			Mailbox::disconnect();
-			return array( 'ok' => true, 'message' => 'Mello now waits for email from your provider’s webhook.' );
+		if ( empty( $in['email'] ) || ! is_email( $in['email'] ) ) {
+			return self::fail( 'Type the full email address, like support@yourshop.com.' );
 		}
-		if ( isset( $in['quiet_hours'] ) ) {
-			Settings::put( array( 'mail_quiet_hours' => max( 0, (int) $in['quiet_hours'] ) ) );
+		$in['imap_user'] = ( $in['imap_user'] ?? '' ) ?: $in['email'];
+		if ( ( $in['imap_pass'] ?? '' ) === '' && ! ( Settings::get( 'imap_pass' ) && Settings::get( 'imap_user' ) === $in['imap_user'] ) ) {
+			return self::fail( 'Type the password of this mailbox.' );
 		}
-		$t = self::test( $r );
-		if ( ! $t['ok'] ) {
-			return self::fail( 'Not saved: ' . ( $t['imap']['error'] ?? $t['smtp']['error'] ?? 'the test failed.' ) );
+		$found = Connect::find( $in );
+		if ( ! $found['ok'] ) {
+			return $found; // 200 with ok=false: the wizard shows the plain error and its fix
+		}
+		list( $in['imap_host'], $in['imap_port'], $in['imap_secure'] ) = $found['imap'];
+		if ( $found['smtp'] ) {
+			list( $in['smtp_host'], $in['smtp_port'], $in['smtp_secure'] ) = $found['smtp'];
+			$in['smtp_user'] = $in['smtp_user'] ?? $in['imap_user'];
 		}
 		Mailbox::save_imap( $in );
 		try {
 			Mailbox::fetch(); // sets the starting point now, so email that arrives after this moment is brought in
 		} catch ( \Throwable $e ) { // shown by the health panel
 		}
-		return array( 'ok' => true, 'message' => 'Mailbox connected. New email shows up in Mello within a minute.' );
+		return array_merge( $found, array( 'message' => 'Mailbox connected. New email shows up in Mello within a minute.' ) );
+	}
+
+	public static function dismiss() {
+		Health::dismiss();
+		return array( 'ok' => true, 'health' => Health::status() );
 	}
 
 	public static function fetch() {

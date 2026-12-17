@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Archive, Ban, CheckCheck, Clock, Inbox as InboxIcon, Loader2, MessageCircle, PenLine, Sparkles, Tag, UserRound, Workflow, X, AlertTriangle, ArrowUpDown,
-  Trash2, Filter, Flag, RotateCcw, Users2, MoreHorizontal,
+  Archive, Ban, CheckCheck, Clock, Inbox as InboxIcon, MessageCircle, PenLine, Tag, UserRound, X, AlertTriangle, ArrowUpDown,
+  Trash2, Filter, Flag, RotateCcw, MoreHorizontal,
 } from 'lucide-react';
 import { act, api, bootStore, navigate, tick, useDebounced, withQuery } from '../lib/core';
 import { Avatar, Badge, Button, Checkbox, Empty, ErrorBox, Kbd, Menu, Modal, Select, SearchInput, Skeleton, cx, useConfirm, Input } from '../ui';
-import { AI_STATE, CHANNEL, PRIORITY, RATING, STATUS, short } from '../lib/labels';
+import { CHANNEL, PRIORITY, RATING, STATUS, short } from '../lib/labels';
 import { plural } from '../lib/format';
 
 /** The last list the person looked at: lets the conversation page go to the next one. */
@@ -133,7 +133,6 @@ function Row({ t, checked, onCheck, focused, onOpen, menu }) {
 
 /** The Inbox/Live chat view switch. */
 function ViewTabs({ chats, folder, inAll, counts, base }) {
-  const b = bootStore.use();
   const tabs = chats
     ? [['chats', 'Live now', counts.chats], ['missed', 'Missed', counts.missed], ['allchats', 'All chats']]
     : [['all', 'All conversations'], ['reply', 'Needs reply', counts.reply]];
@@ -230,7 +229,7 @@ function InboxList({ query, chats }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [folder, dq, sort, page, filters]);
 
-  const items = data ? data.items : [];
+  const items = useMemo(() => (data ? data.items : []), [data]);
   // Keyboard: j/k or arrows move, Enter/o opens, x selects.
   useEffect(() => {
     const f = (e) => {

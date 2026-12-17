@@ -3,6 +3,7 @@ import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { bootStore, match, navigate, useRoute } from './lib/core';
 import Shell from './shell/Shell';
+import ErrorBoundary from './ui/ErrorBoundary';
 import { ConfirmProvider, Empty, Toasts, Button } from './ui';
 import { Compass } from 'lucide-react';
 
@@ -93,7 +94,9 @@ function App() {
   }, []);
   return (
     <Shell wide={wide}>
-      <Page key={route.href} params={params} query={route.query} />
+      <ErrorBoundary key={route.href}>
+        <Page params={params} query={route.query} />
+      </ErrorBoundary>
     </Shell>
   );
 }

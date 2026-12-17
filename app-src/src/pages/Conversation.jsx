@@ -1,15 +1,16 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
-  AlertTriangle, Archive, ArrowLeft, Ban, BookOpen, ChevronDown, ChevronLeft, ChevronRight, Clock, Copy, CornerUpRight, Crown, ExternalLink, Eye,
-  FileText, Flag, GitMerge, Link2, Loader2, Mail, MessageCircle, MoreHorizontal, Paperclip, PenLine, RefreshCw, Send, Sparkles, StickyNote, Tag, Trash2,
-  UserRound, Wand2, Workflow, X, RotateCcw, ShoppingBag, CircleSlash, MessageSquareText, Check, Undo2, Search as SearchIcon, KeyRound, Download, Truck,
+  AlertTriangle, Archive, ArrowLeft, Ban, BookOpen, ChevronDown, Clock, Copy, CornerUpRight, Crown, ExternalLink, Eye,
+  Flag, GitMerge, Mail, MessageCircle, MoreHorizontal, Paperclip, RefreshCw, Send, Sparkles, StickyNote, Tag, Trash2,
+  UserRound, X, RotateCcw, ShoppingBag, CircleSlash, MessageSquareText, Search as SearchIcon, KeyRound, Download, Truck,
 } from 'lucide-react';
 import { act, api, bootStore, navigate, setLeaveGuard, toast, toastError, useApi } from '../lib/core';
-import { ago, dateTime, money, plural } from '../lib/format';
+import { ago, dateTime } from '../lib/format';
 import Editor, { htmlToText, isEmptyHtml } from '../ui/Editor';
-import { AI_STATE, CHANNEL, PRIORITY, RATING, STATUS, duration } from '../lib/labels';
-import { Avatar, Badge, Banner, Button, Card, Checkbox, Empty, ErrorBox, Input, Kbd, Menu, Modal, Select, Skeleton, TagInput, Textarea, cx, useConfirm, SearchInput } from '../ui';
+import { CHANNEL, PRIORITY, RATING, STATUS } from '../lib/labels';
+import { Avatar, Badge, Banner, Button, ErrorBox, Input, Kbd, Menu, Modal, Select, Skeleton, TagInput, Textarea, cx, useConfirm, SearchInput } from '../ui';
 import { SnoozeModal, lastList } from './Inbox';
+import { AiDraftButton, AiRewriteMenu } from './AiTools';
 
 const draftKey = (id, mode) => `mellodesk_draft_${id}_${mode}`;
 const readDraft = (id, mode) => {
@@ -105,7 +106,7 @@ const EVENT_ICONS = [
 ];
 
 /** Things that happened in the conversation (not messages): one clear line each, details on demand. */
-function SystemEvent({ m, onUndo }) {
+function SystemEvent({ m }) {
   const [open, setOpen] = useState(false);
   const lines = m.body.split('\n');
   let text = lines[0].replace(/:\s*$/, '');
@@ -167,8 +168,8 @@ function LongBody({ text, html, open: startOpen }) {
   );
 }
 
-function Message({ m, t, last, onResend, onUndo }) {
-  if (m.kind === 'system') return <SystemEvent m={m} onUndo={onUndo} />;
+function Message({ m, t, last, onResend }) {
+  if (m.kind === 'system') return <SystemEvent m={m} />;
   const mine = m.kind !== 'customer';
   const who = m.who || {};
   return (
@@ -319,7 +320,6 @@ function Composer({ data, onSent, focusRef, typingRef }) {
   useEffect(() => {
     setCc(threadCc);
     setShowCc(!!threadCc);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t.id, threadCc]);
   const [busy, setBusy] = useState(false);
   const [pop, setPop] = useState(null);
@@ -350,6 +350,7 @@ function Composer({ data, onSent, focusRef, typingRef }) {
     };
   });
   const insert = (s) => (edRef.current ? edRef.current.insert(s) : setText((v) => v + s));
+  const setEditorHtml = (html) => (edRef.current ? edRef.current.setHtml(html) : setText(html));
   const uploadImage = async (file) => {
     const form = new FormData();
     form.append('file', file);
@@ -476,6 +477,8 @@ function Composer({ data, onSent, focusRef, typingRef }) {
             <ArticleLinks onPick={(a) => (insert(`<a href="${a.url}">${a.title.replace(/[<>&"]/g, '')}</a>&nbsp;`), setPop(null))} />
           </Pop>
           <Button size="sm" variant="ghost" icon={Paperclip} onClick={() => fileRef.current.click()} title="Attach files" aria-label="Attach files" />
+          {mode === 'reply' && <AiDraftButton ticketId={t.id} hasText={!empty} onDraft={setEditorHtml} />}
+          {mode === 'reply' && <AiRewriteMenu html={empty ? '' : text} onRewrite={setEditorHtml} />}
           <input ref={fileRef} type="file" multiple hidden onChange={(e) => (setFiles([...files, ...e.target.files]), (e.target.value = ''))} />
         </div>
         <div className="m-row">
@@ -647,13 +650,12 @@ function OrderHistory({ t }) {
   );
 }
 
-function Sidebar({ data, onChange, reload }) {
+function Sidebar({ data, onChange }) {
   const b = bootStore.use();
   const t = data.ticket;
   const c = data.customer;
   const fields = (b.fields || {}).ticket || [];
-  const [vals, setVals] = useState(t.fields || {});
-  useEffect(() => setVals(t.fields || {}), [t.id]);
+  const [vals, setVals] = useState(t.fields || {}); // starts fresh per conversation: the Sidebar is keyed by ticket id
   const saveField = (k, v) => onChange({ fields: { ...vals, [k]: v } });
   return (
     <aside className="m-conv-side">
@@ -860,7 +862,12 @@ export default function Conversation({ params }) {
             return { ...d, ticket: { ...d.ticket, ...p.ticket }, messages: msgs, viewers: p.viewers, typing: p.typing };
           });
         })
-        .catch(() => {});
+        .catch((e) => {
+          if (e.status !== 404) return; // a network blip: the next check tries again
+          clearInterval(iv); // deleted or merged by a teammate while open: stop asking, say so, go back
+          toast(e.message);
+          back();
+        });
     }, 4000);
     return () => clearInterval(iv);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -911,7 +918,7 @@ export default function Conversation({ params }) {
       else back();
     }
   };
-  const afterSend = (closed, quiet) => {
+  const afterSend = (closed) => {
     if (closed) {
       toast('Sent and closed.');
       if (nextId) return navigate(`/conversations/${nextId}`);
@@ -926,7 +933,6 @@ export default function Conversation({ params }) {
   };
   const viewers = data.viewers || [];
   const typingViewer = viewers.find((v) => v.typing);
-  const Ch = (CHANNEL[t.channel] || CHANNEL.email)[1];
 
   return (
     <div className="m-convo">
@@ -1085,7 +1091,7 @@ export default function Conversation({ params }) {
           <Composer key={t.id} data={data} onSent={afterSend} focusRef={focusRef} typingRef={typingRef} />
         )}
       </div>
-      <Sidebar data={data} onChange={(body) => update(body, 'Saved.')} reload={load} />
+      <Sidebar key={t.id} data={data} onChange={(body) => update(body, 'Saved.')} />
 
       <SnoozeModal
         open={snooze}

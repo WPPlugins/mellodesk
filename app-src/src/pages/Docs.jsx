@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, ChevronRight, CircleHelp, ExternalLink, Eye, FileText, FolderTree, Globe, Lock, MessageSquareText, Palette, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
+import { BookOpen, ChevronRight, CircleHelp, ExternalLink, Eye, FolderTree, Globe, Lock, MessageSquareText, Palette, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import Editor from '../ui/Editor';
 import EmailPreview, { useVariables } from '../ui/EmailPreview';
 import { act, api, bootStore, navigate, setLeaveGuard, toastError, useApi, useDebounced } from '../lib/core';
 import { ago, plural } from '../lib/format';
-import { Badge, Banner, Button, Card, Choice, CopyField, Empty, Input, Loader, Modal, PageHeader, SearchInput, Select, Textarea, cx, useConfirm } from '../ui';
+import { Badge, Banner, Button, Card, Choice, Empty, Input, Loader, Modal, PageHeader, SearchInput, Select, Textarea, cx, useConfirm } from '../ui';
 
 /** Same light markdown the help center uses, for the preview. */
 function md(text) {

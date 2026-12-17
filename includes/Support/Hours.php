@@ -87,34 +87,4 @@ class Hours {
 		$next = self::next_open();
 		return wp_date( ( $next - time() > 6 * DAY_IN_SECONDS ? 'l j F ' : 'l ' ) . get_option( 'time_format' ), $next );
 	}
-
-	/** Seconds of open time between two timestamps (for SLA in business hours). Hour steps are precise enough. */
-	public static function business_seconds( $from, $to ) {
-		if ( ! self::enabled() ) {
-			return max( 0, $to - $from );
-		}
-		$s = 0;
-		for ( $t = $from; $t < $to; $t += 900 ) {
-			if ( self::open_now( $t ) ) {
-				$s += min( 900, $to - $t );
-			}
-		}
-		return $s;
-	}
-
-	/** Add N open hours to a timestamp. */
-	public static function add_business_hours( $from, $hours ) {
-		if ( ! self::enabled() ) {
-			return $from + $hours * HOUR_IN_SECONDS;
-		}
-		$left = $hours * HOUR_IN_SECONDS;
-		$t    = $from;
-		for ( $i = 0; $i < 4000 && $left > 0; $i++ ) {
-			if ( self::open_now( $t ) ) {
-				$left -= 900;
-			}
-			$t += 900;
-		}
-		return $t;
-	}
 }

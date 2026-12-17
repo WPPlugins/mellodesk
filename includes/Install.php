@@ -16,7 +16,7 @@ class Install {
 			update_option( 'mellodesk_schema_ok', MELLODESK_DB_VERSION );
 		}
 		if ( ! get_option( 'mellodesk_secret' ) ) {
-			add_option( 'mellodesk_secret', wp_generate_password( 64, true, true ), '', 'no' );
+			add_option( 'mellodesk_secret', wp_generate_password( 64, true, true ), '', false );
 		}
 		if ( ! get_option( 'mellodesk_installed_at' ) ) {
 			add_option( 'mellodesk_installed_at', time() );

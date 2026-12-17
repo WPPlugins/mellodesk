@@ -125,7 +125,7 @@ class Setup {
 
 		// 5. Background jobs.
 		$jobs  = self::jobs();
-		$out[] = self::item( 'jobs', 'essential', $jobs['status'], 'Background jobs', $jobs['text'], array( 'label' => 'See the jobs', 'to' => '/settings/tools' ), array( 'problem' => $jobs['problem'] ) );
+		$out[] = self::item( 'jobs', 'essential', $jobs['status'], 'Background jobs', $jobs['text'], array( 'label' => 'See the jobs', 'to' => '/settings/tools' ), array( 'problem' => $jobs['problem'], 'cron' => $jobs['cron'] ?? null ) );
 
 		// 6. Room to work: a heavy site can use nearly all its PHP memory before Mello does anything.
 		$mem   = self::memory();
@@ -180,7 +180,12 @@ class Setup {
 		}
 		$late = as_get_scheduled_actions( array( 'group' => Queue::GROUP, 'status' => \ActionScheduler_Store::STATUS_PENDING, 'date' => gmdate( 'Y-m-d H:i:s', time() - 15 * MINUTE_IN_SECONDS ), 'date_compare' => '<=', 'per_page' => 1 ), 'ids' );
 		if ( $late ) {
-			return array( 'status' => 'issue', 'text' => 'Jobs check the mailbox, wake snoozed conversations and close old ones.', 'problem' => 'Jobs are waiting longer than 15 minutes. WP-Cron may be turned off on this site, or the site gets no visitors to trigger it. Ask your host to run wp-cron.php every minute.' );
+			return array(
+				'status'  => 'issue',
+				'text'    => 'Jobs check the mailbox, wake snoozed conversations and close old ones.',
+				'problem' => 'Jobs are waiting longer than 15 minutes. WordPress only runs them when someone visits the site, or WP-Cron is turned off here. Fix it once with a server cron job (steps below): it calls a secret address every minute.',
+				'cron'    => array( 'url' => Queue::cron_url(), 'command' => Queue::cron_command() ),
+			);
 		}
 		$done = as_get_scheduled_actions( array( 'hook' => 'mellodesk_tick', 'group' => Queue::GROUP, 'status' => \ActionScheduler_Store::STATUS_COMPLETE, 'per_page' => 1, 'orderby' => 'date', 'order' => 'DESC' ), 'ids' );
 		return array( 'status' => 'ok', 'text' => $done ? 'Jobs run on time.' : 'Jobs are scheduled; the first ones run within a minute.', 'problem' => '' );

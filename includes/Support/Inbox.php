@@ -13,7 +13,7 @@ class Inbox {
 	public static function receive( array $in ) {
 		global $wpdb;
 		$email = strtolower( trim( (string) ( $in['email'] ?? '' ) ) );
-		$body  = Mime::stripQuoted( (string) ( $in['body'] ?? '' ) );
+		$body  = Mime::strip_quoted( (string) ( $in['body'] ?? '' ) );
 		if ( trim( $body ) === '' && ! empty( $in['email_files'] ) ) {
 			$body = '(The customer sent ' . count( $in['email_files'] ) . ' file' . ( count( $in['email_files'] ) > 1 ? 's' : '' ) . ' without a message.)';
 		}

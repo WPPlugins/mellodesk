@@ -211,11 +211,6 @@ class Contacts {
 		return $wpdb->get_col( $wpdb->prepare( 'SELECT t.name FROM %i t JOIN %i ct ON ct.tag_id = t.id WHERE ct.contact_id = %d ORDER BY t.name', Db::t( 'tags' ), Db::t( 'contact_tags' ), $contact_id ) );
 	}
 
-	public static function has_tag( $contact_id, $name ) {
-		global $wpdb;
-		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT 1 FROM %i t JOIN %i ct ON ct.tag_id = t.id WHERE ct.contact_id = %d AND t.name = %s', Db::t( 'tags' ), Db::t( 'contact_tags' ), $contact_id, $name ) );
-	}
-
 	public static function all_tags() {
 		global $wpdb;
 		return $wpdb->get_results( $wpdb->prepare( 'SELECT t.id, t.name, t.color, (SELECT COUNT(*) FROM %i ct WHERE ct.tag_id = t.id) AS people, (SELECT COUNT(*) FROM %i tt WHERE tt.tag_id = t.id) AS conversations FROM %i t ORDER BY t.name', Db::t( 'contact_tags' ), Db::t( 'ticket_tags' ), Db::t( 'tags' ) ) );

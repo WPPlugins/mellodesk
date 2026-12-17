@@ -44,7 +44,7 @@ class InboxApi extends Base {
 	private static function find( \WP_REST_Request $r ) {
 		$t = Tickets::get( (int) $r['id'] );
 		if ( ! $t ) {
-			throw new \RuntimeException( 'Conversation not found.' );
+			throw new \RuntimeException( 'This conversation was deleted or merged into another one.', 404 );
 		}
 		return $t;
 	}

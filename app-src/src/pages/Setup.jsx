@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, Circle, ExternalLink, FlaskConical, MinusCircle, RefreshCw, Undo2 } from 'lucide-react';
 import { api, bootStore, navigate, toast, toastError, useApi } from '../lib/core';
 import { Bar, Button, Card, PageHeader, Skeleton, cx } from '../ui';
+import CronHelp from '../ui/CronHelp';
 
 const ICON = {
   ok: [CheckCircle2, 'm-green', 'Done'],
@@ -23,6 +24,7 @@ function Item({ it, onTest, onSkip, testing }) {
         </div>
         {it.problem ? <p className="ms-problem">{it.problem}</p> : null}
         <p className="ms-text">{it.text}</p>
+        {it.cron ? <CronHelp cron={it.cron} /> : null}
         {it.steps && it.steps.length > 0 && (
           <ul className="ms-steps">
             {it.steps.map((s, i) => (

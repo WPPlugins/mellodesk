@@ -392,7 +392,7 @@ class Mailer {
 			$p->Password      = isset( $over['smtp_pass'] ) && $over['smtp_pass'] !== '' ? (string) $over['smtp_pass'] : \MelloDesk\Crypt::dec( Settings::get( 'smtp_pass' ) );
 		}
 		$p->CharSet = 'UTF-8';
-		$p->Timeout = 20;
+		$p->Timeout = (int) ( $over['timeout'] ?? 20 );
 		return $p;
 	}
 

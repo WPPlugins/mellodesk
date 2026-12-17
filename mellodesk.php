@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name:       Mello Desk – Help Desk & Live Chat for WooCommerce
- * Description:       A shared inbox for support email, live chat and contact forms, with a help center and WooCommerce orders next to every conversation.
- * Version:           1.1.0
+ * Plugin Name:       MelloDesk – AI Support: Live Chat, Tickets & Help Desk for WooCommerce
+ * Description:       Answer every WooCommerce customer faster. AI help desk with live chat, support tickets and AI reply drafts that read the order.
+ * Version:           1.2.0
  * Requires at least: 6.9
  * Requires PHP:      8.0
  * Author:            Toufiq Abedin
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MELLODESK_VERSION', '1.1.0' );
+define( 'MELLODESK_VERSION', '1.2.0' );
 define( 'MELLODESK_DB_VERSION', '2' );
 define( 'MELLODESK_FILE', __FILE__ );
 define( 'MELLODESK_DIR', plugin_dir_path( __FILE__ ) );

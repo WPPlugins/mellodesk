@@ -648,11 +648,31 @@ export function Rows({ rows }) {
 }
 
 /** Hide a block of help behind a "How does this work?" toggle. */
-export function Disclosure({ label, children, defaultOpen }) {
-  const [open, setOpen] = useState(!!defaultOpen);
+/** Numbered progress for a short flow (step is 0-based; earlier steps show a tick). */
+export function Steps({ steps, step }) {
   return (
-    <div className={cx('m-disclosure', open && 'is-open')}>
-      <button type="button" onClick={() => setOpen(!open)}>
+    <div className="m-steps">
+      {steps.map((s, i) => (
+        <span key={s} style={{ display: 'contents' }}>
+          {i > 0 && <span className="m-step-sep" />}
+          <span className={cx('m-step', step === i && 'is-active', step > i && 'is-done')} aria-current={step === i ? 'step' : undefined}>
+            <span className="m-step-n">{step > i ? '✓' : i + 1}</span>
+            {s}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Show/hide section. Pass open + onToggle to control it from outside (e.g. an Edit link elsewhere opens it). */
+export function Disclosure({ label, children, defaultOpen, open: controlled, onToggle, id }) {
+  const [own, setOwn] = useState(!!defaultOpen);
+  const open = controlled === undefined ? own : controlled;
+  const setOpen = (x) => (onToggle ? onToggle(x) : setOwn(x));
+  return (
+    <div className={cx('m-disclosure', open && 'is-open')} id={id}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}>
         <ChevronRight size={15} /> {label}
       </button>
       {open && <div className="m-disclosure-body">{children}</div>}

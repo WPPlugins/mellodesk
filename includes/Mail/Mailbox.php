@@ -45,8 +45,10 @@ class Mailbox {
 		update_option( self::STATE, array_merge( self::state(), $patch ), false );
 	}
 
+	/** A new setup (or none): start the health record afresh, so problems of the old setup are not shown. */
 	public static function reset_state() {
 		delete_option( self::STATE );
+		Health::new_setup();
 	}
 
 	/** Connection details for the current mode (or the ones being tested). */
@@ -64,6 +66,7 @@ class Mailbox {
 			'pass'   => array_key_exists( 'imap_pass', $over ) && $over['imap_pass'] !== '' ? (string) $over['imap_pass'] : Crypt::dec( Settings::get( 'imap_pass' ) ),
 			'folder' => (string) ( ( $over['imap_folder'] ?? Settings::get( 'imap_folder', 'INBOX' ) ) ?: 'INBOX' ),
 			'oauth'  => false,
+			'timeout' => (int) ( $over['timeout'] ?? 20 ),
 		);
 	}
 
@@ -78,7 +81,7 @@ class Mailbox {
 			throw new \RuntimeException( 'The mailbox is not set up yet.' );
 		}
 		$imap = self::$client ? call_user_func( self::$client ) : new Imap();
-		$imap->connect( $c['host'], $c['port'], $c['secure'] );
+		$imap->connect( $c['host'], $c['port'], $c['secure'], $c['timeout'] ?? 20 );
 		if ( $c['oauth'] ) {
 			$imap->login_oauth( $c['user'], OAuth::access_token() );
 		} else {

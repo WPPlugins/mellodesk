@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Bell, BookOpen, BarChart3, CircleHelp, FileText, FolderTree, Inbox, LogOut, MessageSquareText, MessagesSquare, Plus, RefreshCw, Search,
-  SlidersHorizontal, Users, Workflow, Menu as MenuIcon, X, User, UserPlus, MessageCircle, PenLine, AlertTriangle, Clock, Archive, ShieldAlert, Layers,
-  Crown, Upload, Maximize2, Minimize2, Megaphone as NoticeIcon, Frown, Ban, Zap, Hand, ExternalLink, Mail, Reply, Timer, Star, Tag, ListChecks, Users2, Bot, Gauge, Store, Wrench, CalendarClock, Rocket, Sparkles, ShieldCheck, FlaskConical, GraduationCap, NotebookPen, Database, ShoppingBag, Megaphone, Radio, PhoneMissed, Palette,
+  Bell, BookOpen, BarChart3, FileText, FolderTree, Inbox, LogOut, MessageSquareText, MessagesSquare, Plus, RefreshCw,
+  SlidersHorizontal, Users, Menu as MenuIcon, X, User, UserPlus, MessageCircle, PenLine, AlertTriangle, Clock, Archive, ShieldAlert, Layers,
+  Crown, Upload, Maximize2, Minimize2, Megaphone as NoticeIcon, Frown, Ban, ExternalLink, Mail, Reply, Star, Tag, ListChecks, Users2, Store, Wrench, CalendarClock, Rocket, Sparkles, ShoppingBag, Radio, PhoneMissed, Palette,
 } from 'lucide-react';
 import { lastList } from '../pages/Inbox';
-import { api, bootStore, navigate, tick, toastError, toast, useDebounced, useRoute } from '../lib/core';
+import { api, bootStore, navigate, tick, toastError, toast, useRoute } from '../lib/core';
 import { ago } from '../lib/format';
 import { Avatar, cx, Link } from '../ui';
 
@@ -118,6 +118,7 @@ function navFor(section, b, route) {
               { to: '/settings/ratings', label: 'Satisfaction ratings', icon: Star },
               { to: '/settings/fields', label: 'Custom fields', icon: ListChecks },
               { to: '/settings/tags', label: 'Tags', icon: Tag },
+              { to: '/settings/ai', label: 'AI', icon: Sparkles },
             ],
           },
           {

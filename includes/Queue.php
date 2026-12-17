@@ -55,6 +55,41 @@ class Queue {
 		return (bool) wp_next_scheduled( $hook, $args );
 	}
 
+	/** Run our jobs that are due now (most $limit), for "Run now" and the server cron address. Returns how many ran. */
+	public static function run_due( $context, $limit = 25 ) {
+		if ( ! function_exists( 'as_get_scheduled_actions' ) || ! class_exists( 'ActionScheduler' ) ) {
+			return 0;
+		}
+		self::schedule_recurring(); // a site whose jobs were lost gets them back here
+		$ids = as_get_scheduled_actions(
+			array(
+				'group'        => self::GROUP,
+				'status'       => \ActionScheduler_Store::STATUS_PENDING,
+				'date'         => gmdate( 'Y-m-d H:i:s' ),
+				'date_compare' => '<=',
+				'per_page'     => $limit,
+			),
+			'ids'
+		);
+		foreach ( $ids as $id ) {
+			\ActionScheduler::runner()->process_action( (int) $id, $context );
+		}
+		return count( $ids );
+	}
+
+	/**
+	 * Secret address a server cron job (or an online cron service) calls every minute, for sites
+	 * where WP-Cron is off or the site has too few visitors to run it (MEL-124).
+	 */
+	public static function cron_url() {
+		return rest_url( 'mellodesk/v1/cron/' . Db::sign( 'cron', 24 ) );
+	}
+
+	/** The line to paste into cPanel / hPanel / any Linux crontab. */
+	public static function cron_command() {
+		return '* * * * * wget -q -O /dev/null "' . self::cron_url() . '" >/dev/null 2>&1';
+	}
+
 	public static function ensure_recurring() {
 		if ( ! function_exists( 'as_has_scheduled_action' ) ) {
 			return;

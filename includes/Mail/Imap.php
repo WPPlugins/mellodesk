@@ -214,16 +214,18 @@ class Imap {
 	}
 
 	private function read_bytes( $n ) {
-		$buf = '';
-		while ( strlen( $buf ) < $n ) {
-			$chunk = fread( $this->s, min( 65536, $n - strlen( $buf ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- an IMAP network socket, not a file.
+		$buf  = '';
+		$left = $n;
+		while ( $left > 0 ) {
+			$chunk = fread( $this->s, min( 65536, $left ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- an IMAP network socket, not a file.
 			if ( $chunk === false || $chunk === '' ) {
 				$meta = stream_get_meta_data( $this->s );
 				if ( ! empty( $meta['timed_out'] ) || feof( $this->s ) ) {
 					throw new \RuntimeException( 'The message download stopped half way.' );
 				}
 			}
-			$buf .= $chunk;
+			$buf  .= $chunk;
+			$left -= strlen( (string) $chunk );
 		}
 		return $buf;
 	}

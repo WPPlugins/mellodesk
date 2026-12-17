@@ -79,6 +79,7 @@ class SystemApi extends Base {
 			'unread'    => Notify::unread( $u->ID ),
 			'mail_problem' => Plugin::can( 'manage' ) ? (string) get_option( 'mellodesk_mail_alerted', '' ) : '',
 			'setup'     => Plugin::can( 'manage' ) ? \MelloDesk\Setup::badge() + array( 'seen' => (bool) get_user_meta( $u->ID, 'mellodesk_setup_seen', true ) ) : null,
+			'ai'        => array( 'ready' => \MelloDesk\Ai\Ai::ready(), 'tones' => \MelloDesk\Ai\Rewrite::tones() ), // AI buttons show only when the owner added a key (Settings → AI)
 			'open_now'  => Hours::open_now(),
 			'docs_url'  => Docs::url(),
 			'labels'    => array(
@@ -89,6 +90,7 @@ class SystemApi extends Base {
 				'folders'    => Tickets::FOLDERS,
 			),
 			'version'   => MELLODESK_VERSION,
+			'wp'        => get_bloginfo( 'version' ), // for "Copy details" when a screen fails
 		);
 	}
 
@@ -275,6 +277,8 @@ class SystemApi extends Base {
 				'inbound' => rest_url( 'mellodesk/v1/inbound/' . Settings::get( 'inbound_token' ) ),
 				'tickets' => rest_url( 'mellodesk/v1/tickets/' . Settings::get( 'inbound_token' ) ),
 				'jobs'    => admin_url( 'tools.php?page=action-scheduler&s=mello&status=pending' ),
+				'cron'    => \MelloDesk\Queue::cron_url(),
+				'cron_command' => \MelloDesk\Queue::cron_command(),
 				'users'   => admin_url( 'users.php' ),
 				'docs'    => Docs::url(),
 				'home'    => home_url( '/' ),
@@ -321,7 +325,7 @@ class SystemApi extends Base {
 				continue; // blank keeps the saved secret
 			}
 			if ( in_array( $k, $checks, true ) ) {
-				$in[ $k ] = ! empty( $v ) && $v !== '0' && $v !== 'false' ? 1 : 0;
+				$in[ $k ] = ! empty( $v ) && $v !== 'false' ? 1 : 0;
 			} elseif ( in_array( $k, $numbers, true ) ) {
 				$in[ $k ] = max( 0, (float) $v );
 			} elseif ( in_array( $k, $areas, true ) ) {
@@ -382,21 +386,7 @@ class SystemApi extends Base {
 
 	/** "Refresh": run Mello's own jobs that are due now (never other plugins' jobs). */
 	public static function run_queue() {
-		if ( function_exists( 'as_get_scheduled_actions' ) && class_exists( 'ActionScheduler' ) ) {
-			$ids = as_get_scheduled_actions(
-				array(
-					'group'        => \MelloDesk\Queue::GROUP,
-					'status'       => \ActionScheduler_Store::STATUS_PENDING,
-					'date'         => gmdate( 'Y-m-d H:i:s' ),
-					'date_compare' => '<=',
-					'per_page'     => 25,
-				),
-				'ids'
-			);
-			foreach ( $ids as $id ) {
-				\ActionScheduler::runner()->process_action( (int) $id, 'Mello button' );
-			}
-		}
+		\MelloDesk\Queue::run_due( 'Mello button' );
 		return array( 'ok' => true, 'message' => 'Background jobs ran.' );
 	}
 

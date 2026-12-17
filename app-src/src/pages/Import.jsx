@@ -2,24 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, FileSpreadsheet, Loader2, Upload, Users } from 'lucide-react';
 import { act, api, navigate, toastError, useApi } from '../lib/core';
 import { ago, num } from '../lib/format';
-import { Badge, Banner, Bar, Button, Card, Checkbox, Choice, Input, PageHeader, Select, Table, cx } from '../ui';
-
-function Steps({ step }) {
-  const steps = ['Upload', 'Match columns', 'Import'];
-  return (
-    <div className="m-steps">
-      {steps.map((s, i) => (
-        <span key={s} style={{ display: 'contents' }}>
-          {i > 0 && <span className="m-step-sep" />}
-          <span className={cx('m-step', step === i && 'is-active', step > i && 'is-done')}>
-            <span className="m-step-n">{step > i ? '✓' : i + 1}</span>
-            {s}
-          </span>
-        </span>
-      ))}
-    </div>
-  );
-}
+import { Badge, Banner, Bar, Button, Card, Input, PageHeader, Select, Steps, Table, cx } from '../ui';
 
 export default function ImportPage({ query }) {
   const history = useApi('/imports');
@@ -91,7 +74,7 @@ export default function ImportPage({ query }) {
   return (
     <>
       <PageHeader back={{ to: '/customers', label: 'Customers' }} title="Import customers" sub="Bring in customers from another help desk, CRM or a spreadsheet. Big files are fine: it runs in the background, 1,000 rows at a time." />
-      <Steps step={step} />
+      <Steps steps={['Upload', 'Match columns', 'Import']} step={step} />
 
       {step === 0 && (
         <div className="m-split">

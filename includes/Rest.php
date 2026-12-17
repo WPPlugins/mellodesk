@@ -26,11 +26,17 @@ class Rest {
 		Api\MailboxApi::routes();
 		Api\EmailApi::routes();
 		Api\SetupApi::routes();
+		Api\AiApi::routes();
 		Support\Chat::routes();
 		register_rest_route( self::NS, '/inbound/(?P<token>[A-Za-z0-9]+)', array(
 			'methods'             => 'POST',
 			'callback'            => array( __CLASS__, 'inbound' ),
 			'permission_callback' => array( __CLASS__, 'can_post' ),
+		) );
+		register_rest_route( self::NS, '/cron/(?P<token>[a-f0-9]+)', array(
+			'methods'             => array( 'GET', 'POST' ),
+			'callback'            => array( __CLASS__, 'cron' ),
+			'permission_callback' => array( __CLASS__, 'can_cron' ),
 		) );
 		register_rest_route( self::NS, '/tickets/(?P<token>[A-Za-z0-9]+)', array(
 			'methods'             => 'POST',
@@ -42,6 +48,21 @@ class Rest {
 	/** permission_callback for the inbound-mail and ticket webhooks: the secret token in the address. */
 	public static function can_post( \WP_REST_Request $r ) {
 		return self::token_ok( $r['token'], 'inbound_token' ) ? true : new \WP_Error( 'rest_forbidden', 'not found', array( 'status' => 404 ) );
+	}
+
+	/** permission_callback for the server cron address: the site's own signature in the address. */
+	public static function can_cron( \WP_REST_Request $r ) {
+		return Db::verify( 'cron', (string) $r['token'], 24 ) ? true : new \WP_Error( 'rest_forbidden', 'not found', array( 'status' => 404 ) );
+	}
+
+	/** Server cron: runs due jobs at most once every 50 seconds, however often it is called. */
+	public static function cron() {
+		if ( get_transient( 'mellodesk_cron_ran' ) ) {
+			return self::text( 'ok: ran less than a minute ago' );
+		}
+		set_transient( 'mellodesk_cron_ran', 1, 50 );
+		update_option( 'mellodesk_cron_seen', time(), false );
+		return self::text( 'ok: ' . Queue::run_due( 'Server cron' ) . ' jobs ran' );
 	}
 
 	private static function token_ok( $given, $key ) {

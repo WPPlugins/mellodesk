@@ -1,14 +1,14 @@
-=== Mello Desk – Help Desk & Live Chat for WooCommerce ===
+=== MelloDesk – AI Support: Live Chat, Tickets & Help Desk for WooCommerce ===
 Contributors: toufiqabedin
-Tags: helpdesk, live chat, support ticket, shared inbox, woocommerce
+Tags: live chat, helpdesk, support ticket, woocommerce, ai chatbot
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A shared inbox for support email, live chat and contact forms, with a help center and WooCommerce orders next to every conversation.
+Answer every WooCommerce customer faster. AI help desk with live chat, support tickets and AI reply drafts that read the order.
 
 == Description ==
 
@@ -70,6 +70,12 @@ Mello Desk turns your WordPress site into a help desk. Emails, chats and contact
 * Notices from WordPress and your other plugins are never hidden: they show at the top of Mello Desk (in full screen, behind the "WordPress notices" button).
 * Every screen adapts to phones, tablets and big monitors, with or without the WordPress menu.
 
+= AI that helps you write (your own key) =
+
+* "Draft with AI" writes a first reply from the conversation, your help articles, your saved replies and the customer's orders. You read it, change what you need and press Send. AI never sends anything by itself.
+* "Rewrite" fixes spelling and grammar or makes your reply clearer, friendlier, more formal or shorter. "Undo rewrite" brings your own words back.
+* Bring your own Claude (Anthropic) or OpenAI key in Settings → AI. You pay them directly for what you use; Mello Desk never sees or resells it. The key is stored encrypted and never shown again. AI stays off until you add a key.
+
 = Team and reports =
 
 * Auto reply (with an after-hours version), office hours and holidays, round-robin or balanced assignment, Away status.
@@ -101,6 +107,14 @@ On your own site:
 * Email attachments that are HTML, scripts, programs or other unknown types are not saved. The conversation gets a note naming them, so your team can ask the customer to send them another way.
 
 Data leaves your site only through the services you set up yourself; see External services below. Deleting the plugin removes its tables, settings and the `uploads/mellodesk` folder.
+
+= Do I need an AI key? =
+
+No. Everything works without one, and AI stays off until you add a key. With a key from Claude (Anthropic) or OpenAI you get "Draft with AI" and "Rewrite" in the reply box. Get a key at console.anthropic.com or platform.openai.com, paste it in Settings → AI and press "Test the connection". The AI company bills you for what you use; smaller models cost less.
+
+= What does the AI see? =
+
+Only when someone on your team presses "Draft with AI" or "Rewrite". For a draft: the last messages of that conversation (never private notes), the customer's name, orders and earlier requests, up to three matching help articles and your most used saved replies, with email addresses removed. For a rewrite: only the text in the reply box. Nothing is sent in the background.
 
 = Can I keep the WordPress menu visible? =
 
@@ -134,11 +148,16 @@ Mello Desk only talks to the services below, and only the ones you set up in Set
 * Google – accounts.google.com, oauth2.googleapis.com, imap.gmail.com, smtp.gmail.com – [Terms](https://policies.google.com/terms), [Privacy](https://policies.google.com/privacy)
 * Microsoft – login.microsoftonline.com, outlook.office365.com – [Terms](https://www.microsoft.com/servicesagreement), [Privacy](https://privacy.microsoft.com/privacystatement)
 
+**AI services: Anthropic (Claude) and OpenAI** (only if you add your own key under Settings → AI, and only the one you choose). When someone on your team presses "Test the connection", "Draft with AI" or "Rewrite", the site sends the request to that service with your key: for a draft, the last messages of the conversation (not private notes), the customer's name, orders and earlier requests, matching help articles and saved replies, with email addresses removed; for a rewrite, only the text in the reply box. The answer is shown in the reply box and nothing is sent to the customer until a person presses Send. Nothing is sent in the background.
+
+* Anthropic – api.anthropic.com – [Terms](https://www.anthropic.com/legal/commercial-terms), [Privacy](https://www.anthropic.com/legal/privacy)
+* OpenAI – api.openai.com – [Terms](https://openai.com/policies/services-agreement/), [Privacy](https://openai.com/policies/privacy-policy/)
+
 **Gravatar** (off by default; only if you turn on Settings → Live chat & widget → "Show Gravatar photos"). Pictures of customers and teammates in the inbox, and of the team in the help widget, are then loaded from gravatar.com, which receives a hash of each person's email address. With it off, everyone is shown with their initials and nothing is sent. [Terms](https://wordpress.com/tos/), [Privacy](https://automattic.com/privacy/)
 
 == Privacy ==
 
-Conversations and customers are stored in your WordPress database, and files in `uploads/mellodesk/`. Replies you send by email go through the email service you choose (see External services). Gravatar photos are off unless you turn them on. Mello Desk adds its data to Tools → Export Personal Data and Tools → Erase Personal Data, and suggests text for your privacy policy (Settings → Privacy). The chat widget keeps a small key in the visitor's browser (local storage) so the conversation continues on the next page; it sets no cookies.
+Conversations and customers are stored in your WordPress database, and files in `uploads/mellodesk/`. Replies you send by email go through the email service you choose (see External services). Gravatar photos are off unless you turn them on. AI is off unless you add your own key; with a key, a conversation's text goes to the AI service you chose only when a person presses "Draft with AI" or "Rewrite" (see External services). Mello Desk adds its data to Tools → Export Personal Data and Tools → Erase Personal Data, and suggests text for your privacy policy (Settings → Privacy). The chat widget keeps a small key in the visitor's browser (local storage) so the conversation continues on the next page; it sets no cookies.
 
 == Screenshots ==
 
@@ -150,6 +169,21 @@ Conversations and customers are stored in your WordPress database, and files in 
 6. Reports.
 
 == Changelog ==
+
+= 1.2.0 =
+* New: "Draft with AI" writes a first reply from the conversation, your help articles, saved replies and the customer's orders. You check it and press Send yourself; AI never sends anything.
+* New: "Rewrite" in the reply box fixes spelling and grammar or makes a reply clearer, friendlier, more formal or shorter, with "Undo rewrite".
+* New: Settings → AI. Use your own Claude (Anthropic) or OpenAI key, with a connection test. The key is stored encrypted and never shown again. AI stays off until you add a key.
+* New: when background jobs run late (few visitors, or WP-Cron turned off), Quick setup and Settings → Tools show copy-and-paste steps to run them from your hosting control panel (cPanel, hPanel, Plesk) or an online cron service.
+* New: simpler mailbox setup in three steps (address, password, test email). Mello recognises where your email is hosted (Google Workspace, Microsoft 365, Zoho, Hostinger or your web hosting) and shows only the 2-3 steps for that provider, with direct links. If it guesses wrong, pick the right one from a list.
+* New: one "Connect" button. Mello finds the right mail server and port by itself, and saves only settings that really work. If something is wrong, it says what in plain words and how to fix it.
+* After connecting: a big "Send a test email" button and a short summary of what customers see (From, Sent through, Signature) with Edit. Rarely used options (other sending services, webhook, alerts) are folded under "Advanced".
+* Old email problems no longer stay on screen: they show when they happened, have a Dismiss button, disappear after a new setup and clear by themselves once email works again.
+* Gmail: the app-password form now shows first, so Gmail works without creating a Google app. "Connect Google" shows only when your own Google app is set up.
+* If one screen of Mello Desk hits a problem, only that screen shows a message with Reload and Back to the Inbox; the rest keeps working. The help widget can never break a store page.
+* A conversation that a teammate deleted or merged while you had it open now says so and takes you back to the list.
+* Fix: sites whose wp-config.php has no AUTH_KEY no longer get an error on Mello Desk's signed links.
+* New name on WordPress.org: "MelloDesk – AI Support: Live Chat, Tickets & Help Desk for WooCommerce".
 
 = 1.1.0 =
 * New: Quick setup checklist with live checks, a test email and a whole-way test.
@@ -168,6 +202,9 @@ Conversations and customers are stored in your WordPress database, and files in 
 * My Account → Support lists only conversations the signed-in customer opened themselves.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+AI reply drafts and rewrites with your own Claude or OpenAI key, a much simpler mailbox setup with one Connect button, and help for sites where background jobs run late.
 
 = 1.1.0 =
 Quick setup checklist and a support form you can build yourself.

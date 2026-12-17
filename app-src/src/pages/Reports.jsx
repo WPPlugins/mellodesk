@@ -3,7 +3,7 @@ import { ArrowDownRight, ArrowUpRight, Download, Minus } from 'lucide-react';
 import { act, api, bootStore, useApi } from '../lib/core';
 import { num } from '../lib/format';
 import { duration } from '../lib/labels';
-import { Avatar, Bar, Button, Card, Empty, Loader, PageHeader, Select, cx } from '../ui';
+import { Bar, Button, Card, Empty, Loader, PageHeader, Select, cx } from '../ui';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
