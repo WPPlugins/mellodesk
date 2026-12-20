@@ -1,6 +1,7 @@
 <?php
 namespace MelloDesk\Support;
 
+use MelloDesk\Log;
 use MelloDesk\Crm\Contacts;
 use MelloDesk\Db;
 use MelloDesk\Settings;
@@ -389,6 +390,7 @@ class Form {
 		try {
 			self::setup_page( 'create', 0, 'support' );
 		} catch ( \Throwable $e ) {
+			Log::warning( 'form', 'Could not create the support page: ' . $e->getMessage() );
 			return; // the Quick setup page offers it again
 		}
 	}

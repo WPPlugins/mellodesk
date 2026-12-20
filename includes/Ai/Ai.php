@@ -148,6 +148,11 @@ class Ai {
 			throw new AiError( __( 'AI is off. Turn it on in Settings → AI with your own Claude or OpenAI key.', 'mellodesk' ), 'no_key' );
 		}
 		$key = self::key( $p->id() );
+		$why = $key === '' ? Crypt::problem( 'ai_' . $p->id() ) : '';
+		if ( $why !== '' ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Plain text for the admin app's JSON; React escapes it.
+			throw new AiError( $why, 'no_key' );
+		}
 		if ( $key === '' ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Plain text for the admin app's JSON; React escapes it.
 			throw new AiError( sprintf( /* translators: %s: provider name */ __( 'Add your %s API key in Settings → AI.', 'mellodesk' ), $p->label() ), 'no_key' );

@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Circle, ExternalLink, FlaskConical, MinusC
 import { api, bootStore, navigate, toast, toastError, useApi } from '../lib/core';
 import { Bar, Button, Card, PageHeader, Skeleton, cx } from '../ui';
 import CronHelp from '../ui/CronHelp';
+import CopySystemInfo from '../ui/CopySystemInfo';
 
 const ICON = {
   ok: [CheckCircle2, 'm-green', 'Done'],
@@ -118,9 +119,12 @@ export default function Setup() {
         title="Quick setup"
         sub="What support needs to work, checked live. Come back any time: if something stops working, it shows here."
         actions={
-          <Button variant="ghost" icon={RefreshCw} onClick={q.reload}>
-            Check again
-          </Button>
+          <>
+            <CopySystemInfo />
+            <Button variant="ghost" icon={RefreshCw} onClick={q.reload}>
+              Check again
+            </Button>
+          </>
         }
       />
       <Card className="ms-progress">

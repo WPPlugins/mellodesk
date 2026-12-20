@@ -1,6 +1,7 @@
 <?php
 namespace MelloDesk\Mail;
 
+use MelloDesk\Log;
 use MelloDesk\Crypt;
 use MelloDesk\Db;
 use MelloDesk\Rest;
@@ -114,6 +115,7 @@ class OAuth {
 		try {
 			self::exchange( $parts[0], sanitize_text_field( (string) $r->get_param( 'code' ) ) );
 		} catch ( \Throwable $e ) {
+			Log::error( 'mailbox', 'Mailbox sign-in not finished: ' . $e->getMessage() );
 			return $fail( $e->getMessage() );
 		}
 		return self::redirect( add_query_arg( 'mellodesk_oauth', 'connected', $back ) );
@@ -177,6 +179,12 @@ class OAuth {
 			return Crypt::dec( $a['access'] );
 		}
 		$c   = self::client( $a['provider'] );
+		$why = Crypt::problem( 'oauth' ) ?: ( $c['secret'] === '' ? Crypt::problem( $a['provider'] === 'google' ? 'oauth_google_secret' : 'oauth_ms_secret' ) : '' );
+		if ( $why !== '' ) {
+			// MEL-149: saved under the old security keys; asking Google/Microsoft would only fail.
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Plain text for the admin app's JSON and the health panel; React escapes it.
+			throw new \RuntimeException( $why );
+		}
 		$tok = self::token_request( $a['provider'], array(
 			'grant_type'    => 'refresh_token',
 			'refresh_token' => Crypt::dec( $a['refresh'] ),

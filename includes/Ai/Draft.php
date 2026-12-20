@@ -3,9 +3,9 @@ namespace MelloDesk\Ai;
 
 use MelloDesk\Db;
 use MelloDesk\Settings;
+use MelloDesk\Knowledge\Search;
 use MelloDesk\Support\Context;
 use MelloDesk\Support\Docs;
-use MelloDesk\Support\Knowledge;
 use MelloDesk\Support\Rich;
 use MelloDesk\Support\Tickets;
 
@@ -16,17 +16,17 @@ defined( 'ABSPATH' ) || exit;
  * It never saves or sends anything: the person reads it in the reply box, edits it and presses Send.
  *
  * What the AI sees: the conversation (last MESSAGES public messages), this customer's facts and
- * orders (Support\Context), the help center articles that match, and the team's saved replies.
+ * orders (Support\Context), the pieces of help center articles and saved replies that match the
+ * question (knowledge index, MEL-22), and the team's most used saved replies as examples of its tone.
  * Email addresses are taken out first; the AI does not need them to write a reply.
  */
 class Draft {
 
 	const MESSAGES = 12;
-	const ARTICLES = 3;
-	const SAVED    = 8;
-	/** Characters kept per message / article / saved reply, so a long thread cannot make the request huge. */
-	const CLIP = 2500;
-
+	/** Knowledge pieces (help center sections and saved replies) that match the question. */
+	const KNOWLEDGE = 6;
+	/** Most used saved replies, added as examples of how this team writes. */
+	const TONE = 3;
 	/**
 	 * @return array text (plain), model
 	 * @throws AiError When AI is off or the AI service fails (message written for the person).
@@ -37,8 +37,8 @@ class Draft {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Plain text for the admin app's JSON; React escapes it.
 			throw new AiError( __( 'This conversation has no message from the customer yet, so there is nothing to answer.', 'mellodesk' ), 'error' );
 		}
-		$articles = Knowledge::search( $t->subject . ' ' . self::last_customer_text( $messages ), self::ARTICLES );
-		$out      = Ai::complete( self::system( $t, $articles ), $messages, array( 'max_tokens' => 4000, 'effort' => 'medium' ) );
+		$knowledge = Search::run( $t->subject . ' ' . self::last_customer_text( $messages ), array( 'limit' => self::KNOWLEDGE ) );
+		$out       = Ai::complete( self::system( $t, $knowledge ), $messages, array( 'max_tokens' => 4000, 'effort' => 'medium' ) );
 		return array(
 			'text'  => Ai::unquote( $out['text'] ), // **bold** stays: the reply box turns it into bold text
 			'model' => $out['model'],
@@ -54,7 +54,7 @@ class Draft {
 		$turns = array();
 		foreach ( $rows as $m ) {
 			$role = $m->kind === 'customer' ? 'user' : 'assistant';
-			$text = self::clip( Rich::is_html( $m ) ? Rich::to_text( $m->body ) : (string) $m->body );
+			$text = Thread::clip( Thread::text( $m ) );
 			if ( $text === '' ) {
 				continue;
 			}
@@ -76,7 +76,7 @@ class Draft {
 	}
 
 	/** Instructions + everything the AI may use. Facts go here, not in the turns, so the customer's words stay theirs. */
-	public static function system( $t, array $articles ) {
+	public static function system( $t, array $knowledge ) {
 		$shop  = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$lines = array(
 			'You write a reply for the support team of the online shop "' . $shop . '". A person on the team reads your text, may change it, and sends it.',
@@ -86,24 +86,57 @@ class Draft {
 			'Use only the facts below. Never invent order details, prices, dates, tracking numbers, links or policies. If something needed is missing, say the team will check and come back, and ask the customer for what is missing.',
 			'Never promise refunds, discounts or exceptions unless a saved reply or article below says so.',
 		);
-		$facts = array_map( array( __CLASS__, 'no_emails' ), Context::for_ticket( $t )['lines'] );
+		$facts = array_map( array( Thread::class, 'no_emails' ), Context::for_ticket( $t )['lines'] );
 		$out   = implode( "\n", $lines ) . "\n\n<customer>\n" . implode( "\n", $facts ) . "\n</customer>";
 		if ( $t->subject !== '' ) {
-			$out .= "\n\n<subject>" . self::clip( $t->subject ) . '</subject>';
+			$out .= "\n\n<subject>" . Thread::clip( $t->subject ) . '</subject>';
 		}
-		foreach ( $articles as $a ) {
-			$out .= "\n\n<help_article title=\"" . esc_attr( $a->title ) . '" url="' . esc_url( Docs::article_url( $a ) ) . "\">\n" . self::clip( wp_strip_all_tags( Knowledge::render( $a->body ) ) ) . "\n</help_article>";
+		$used = array();
+		$urls = self::article_urls( $knowledge );
+		foreach ( $knowledge as $k ) {
+			if ( $k->source === 'macro' ) {
+				$used[] = (int) $k->source_id;
+				$out   .= "\n\n<saved_reply title=\"" . esc_attr( $k->title ) . "\">\n" . Thread::clip( $k->body ) . "\n</saved_reply>";
+			} else {
+				$attrs = ' title="' . esc_attr( $k->title ) . '"';
+				$attrs .= $k->heading !== '' ? ' section="' . esc_attr( $k->heading ) . '"' : '';
+				$attrs .= ! empty( $urls[ (int) $k->source_id ] ) ? ' url="' . esc_url( $urls[ (int) $k->source_id ] ) . '"' : '';
+				$out   .= "\n\n<help_article" . $attrs . ">\n" . Thread::clip( $k->body ) . "\n</help_article>";
+			}
 		}
-		foreach ( self::saved_replies() as $s ) {
-			$out .= "\n\n<saved_reply title=\"" . esc_attr( $s->title ) . "\">\n" . self::clip( ( $s->format ?? '' ) === 'html' ? Rich::to_text( $s->body ) : $s->body ) . "\n</saved_reply>";
+		foreach ( self::tone_examples( $used ) as $s ) {
+			$out .= "\n\n<saved_reply title=\"" . esc_attr( $s->title ) . "\" use=\"tone example\">\n" . Thread::clip( ( $s->format ?? '' ) === 'html' ? Rich::to_text( $s->body ) : $s->body ) . "\n</saved_reply>";
 		}
 		return $out . "\n\nWhen an article answers the question, you may add its url on its own line.";
 	}
 
-	/** The team's most used saved replies: their wording and policies are the best example of how this shop answers. */
-	private static function saved_replies() {
+	/** Public addresses of the articles among the hits (internal articles have none: customers cannot open them). */
+	private static function article_urls( array $knowledge ) {
 		global $wpdb;
-		return $wpdb->get_results( $wpdb->prepare( 'SELECT title, body, format FROM %i ORDER BY used_count DESC, id LIMIT %d', Db::t( 'macros' ), self::SAVED ) );
+		$ids = Db::ids( array_map( function ( $k ) {
+			return $k->source === 'article' && (int) $k->is_public ? (int) $k->source_id : 0;
+		}, $knowledge ) );
+		if ( ! $ids ) {
+			return array();
+		}
+		$urls = array();
+		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Db::ph() gives only "%d,%d…" placeholders; the ids are in the args.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, slug FROM %i WHERE id IN (' . Db::ph( $ids ) . ')', array_merge( array( Db::t( 'kb_articles' ) ), $ids ) ) );
+		// phpcs:enable
+		foreach ( $rows as $a ) {
+			$urls[ (int) $a->id ] = Docs::article_url( $a );
+		}
+		return $urls;
+	}
+
+	/** The team's most used saved replies (not already sent as a match): the best example of how this shop writes. */
+	private static function tone_examples( array $skip ) {
+		global $wpdb;
+		$skip = $skip ? $skip : array( 0 );
+		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Db::ph() gives only "%d,%d…" placeholders; the ids are in the args.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT title, body, format FROM %i WHERE id NOT IN (' . Db::ph( $skip ) . ') ORDER BY used_count DESC, id LIMIT %d', array_merge( array( Db::t( 'macros' ) ), $skip, array( self::TONE ) ) ) );
+		// phpcs:enable
+		return $rows;
 	}
 
 	private static function last_customer_text( array $turns ) {
@@ -113,14 +146,5 @@ class Draft {
 			}
 		}
 		return '';
-	}
-
-	private static function clip( $text ) {
-		$text = trim( preg_replace( "/\n{3,}/", "\n\n", str_replace( "\r", '', (string) $text ) ) );
-		return mb_strlen( $text ) > self::CLIP ? mb_substr( $text, 0, self::CLIP ) . '…' : $text;
-	}
-
-	public static function no_emails( $text ) {
-		return preg_replace( '/[^\s<>@·]+@[^\s<>@·]+\.[a-z]{2,}/i', '[email]', (string) $text );
 	}
 }

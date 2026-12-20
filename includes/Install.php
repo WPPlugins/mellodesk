@@ -8,6 +8,7 @@ class Install {
 
 	public static function activate() {
 		self::tables();
+		Support\MessageSearch::ensure_index(); // FULLTEXT on message text: not in tables(), so dbDelta never builds it inside a page load
 		self::roles();
 		Settings::defaults();
 		self::number_tickets();
@@ -31,6 +32,7 @@ class Install {
 		}
 		update_option( 'mellodesk_flush_rewrite', 1 );
 		delete_transient( 'mellodesk_recurring_ok' );
+		delete_option( Knowledge\Index::OPTION ); // new tables or chunk format: the next search re-reads everything
 	}
 
 	/** Support tickets and chats are numbered separately (#1, #2… each). Gives numbers to any that have none. */
@@ -73,7 +75,7 @@ class Install {
 	/** The newest tables and columns are there. */
 	public static function schema_ok() {
 		global $wpdb;
-		foreach ( array( 'notifications' => 'link', 'macros' => 'category', 'tickets' => 'customer_user_id', 'ticket_messages' => 'cc' ) as $table => $column ) {
+		foreach ( array( 'notifications' => 'link', 'macros' => 'category', 'tickets' => 'customer_user_id', 'ticket_messages' => 'cc', 'kb_chunks' => 'hash' ) as $table => $column ) {
 			if ( ! $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', Db::t( $table ), $column ) ) ) {
 				return false;
 			}
@@ -209,6 +211,7 @@ class Install {
 			KEY status (status),
 			KEY customer_user_id (customer_user_id),
 			KEY activity (status,last_activity_at),
+			KEY last_activity_at (last_activity_at),
 			UNIQUE KEY number (is_chat,number),
 			KEY email (email),
 			KEY contact_id (contact_id),
@@ -265,6 +268,22 @@ class Install {
 			KEY status (status),
 			KEY slug (slug),
 			KEY category_id (category_id)
+		) $c;";
+
+		// Knowledge index (MEL-22): help center articles and saved replies cut into pieces; see Knowledge\Index.
+		$sql[] = "CREATE TABLE {$p}kb_chunks (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			source varchar(20) NOT NULL,
+			source_id bigint(20) unsigned NOT NULL,
+			part smallint(5) unsigned NOT NULL DEFAULT 0,
+			title varchar(250) NOT NULL DEFAULT '',
+			heading varchar(250) NOT NULL DEFAULT '',
+			body text NOT NULL,
+			is_public tinyint(1) NOT NULL DEFAULT 0,
+			hash char(32) NOT NULL DEFAULT '',
+			updated_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY source (source,source_id)
 		) $c;";
 
 		$sql[] = "CREATE TABLE {$p}macros (

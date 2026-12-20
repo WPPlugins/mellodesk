@@ -1,10 +1,14 @@
 <?php
 namespace MelloDesk\Api;
 
+use MelloDesk\Log;
 use MelloDesk\Ai\Ai;
 use MelloDesk\Ai\AiError;
 use MelloDesk\Ai\Draft;
 use MelloDesk\Ai\Rewrite;
+use MelloDesk\Ai\Summary;
+use MelloDesk\Ai\Translate;
+use MelloDesk\Db;
 use MelloDesk\Support\Tickets;
 
 defined( 'ABSPATH' ) || exit;
@@ -18,6 +22,9 @@ class AiApi extends Base {
 		self::route( 'POST', '/ai/test', array( __CLASS__, 'test' ), 'manage' );
 		self::route( 'POST', '/conversations/(?P<id>\d+)/ai-draft', array( __CLASS__, 'draft' ), 'support' );
 		self::route( 'POST', '/ai/rewrite', array( __CLASS__, 'rewrite' ), 'support' );
+		self::route( 'POST', '/conversations/(?P<id>\d+)/ai-summary', array( __CLASS__, 'summary' ), 'support' );
+		self::route( 'POST', '/conversations/(?P<id>\d+)/messages/(?P<mid>\d+)/ai-translate', array( __CLASS__, 'translate_message' ), 'support' );
+		self::route( 'POST', '/conversations/(?P<id>\d+)/ai-translate-reply', array( __CLASS__, 'translate_reply' ), 'support' );
 	}
 
 	/** Everything the screen needs. Keys never leave the server: only "has a key" and its last 4 characters. */
@@ -82,6 +89,46 @@ class AiApi extends Base {
 		}
 	}
 
+	/** A short summary of the conversation for the team (MEL-20). Saves nothing. */
+	public static function summary( \WP_REST_Request $r ) {
+		$t = Tickets::get( (int) $r['id'] );
+		if ( ! $t ) {
+			return self::fail( __( 'Conversation not found.', 'mellodesk' ), 404 );
+		}
+		try {
+			return Summary::write( $t );
+		} catch ( AiError $e ) {
+			return self::ai_error( $e );
+		}
+	}
+
+	/** A message of this conversation in the reader's language (MEL-21). Saves nothing. */
+	public static function translate_message( \WP_REST_Request $r ) {
+		$t = Tickets::get( (int) $r['id'] );
+		$m = $t ? Db::row( 'ticket_messages', (int) $r['mid'] ) : null;
+		if ( ! $m || (int) $m->ticket_id !== (int) $t->id || ! in_array( $m->kind, array( 'customer', 'reply', 'ai', 'note' ), true ) ) {
+			return self::fail( __( 'Message not found.', 'mellodesk' ), 404 );
+		}
+		try {
+			return Translate::message( $t, $m );
+		} catch ( AiError $e ) {
+			return self::ai_error( $e );
+		}
+	}
+
+	/** The reply box text in the customer's language (MEL-21). Saves and sends nothing. */
+	public static function translate_reply( \WP_REST_Request $r ) {
+		$t = Tickets::get( (int) $r['id'] );
+		if ( ! $t ) {
+			return self::fail( __( 'Conversation not found.', 'mellodesk' ), 404 );
+		}
+		try {
+			return Translate::reply( $t, (string) $r->get_param( 'text' ) ); // only read, never stored or printed
+		} catch ( AiError $e ) {
+			return self::ai_error( $e );
+		}
+	}
+
 	/** Rewrite the text in the reply box (fix, clearer, friendlier, formal, shorter). Saves and sends nothing. */
 	public static function rewrite( \WP_REST_Request $r ) {
 		try {
@@ -92,6 +139,9 @@ class AiApi extends Base {
 	}
 
 	private static function ai_error( AiError $e ) {
+		if ( $e->reason !== 'no_key' ) { // a missing key is a setting, not a failure
+			Log::warning( 'ai', $e->getMessage(), array( 'reason' => $e->reason ) );
+		}
 		return new \WP_Error( 'mellodesk_ai_' . $e->reason, $e->getMessage(), array( 'status' => 400, 'reason' => $e->reason ) );
 	}
 }

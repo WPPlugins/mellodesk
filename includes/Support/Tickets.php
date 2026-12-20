@@ -227,52 +227,71 @@ class Tickets {
 	const ATTENTION_SQL = "(ai_state IN ('handed_off','failed') OR mood = 'angry' OR " . self::LATE_SQL . ')';
 
 	/**
-	 * The tickets in a folder, as one fixed SQL condition. It takes two values, in this order:
-	 * the folder name (%s) and the user id for "mine" (%d). See folder_args().
+	 * Each folder's condition as fixed SQL text (no values inside, except "mine": the user id, %d).
+	 * One plain condition per folder, so MySQL can use the indexes (one CASE over all folders could not).
 	 */
-	const FOLDER_SQL = "(CASE %s
-		WHEN 'reply' THEN (status = 'open' AND " . self::AWAKE_SQL . ' AND merged_into IS NULL AND ' . self::INBOX_SQL . ")
-		WHEN 'waiting' THEN (status = 'pending' AND " . self::AWAKE_SQL . ' AND merged_into IS NULL AND ' . self::INBOX_SQL . ")
-		WHEN 'unassigned' THEN (status = 'open' AND assignee_id IS NULL AND " . self::AWAKE_SQL . ' AND merged_into IS NULL AND ' . self::INBOX_SQL . ")
-		WHEN 'mine' THEN (" . self::ACTIVE_SQL . ' AND ' . self::AWAKE_SQL . " AND assignee_id = %d)
-		WHEN 'assigned' THEN (" . self::ACTIVE_SQL . ' AND ' . self::AWAKE_SQL . " AND assignee_id IS NOT NULL)
-		WHEN 'chats' THEN (channel = 'chat' AND chat_state = 'live' AND status <> 'spam' AND merged_into IS NULL)
-		WHEN 'missed' THEN (channel = 'chat' AND COALESCE(chat_state, '') NOT IN ('live','email') AND status = 'open' AND merged_into IS NULL AND " . self::AWAKE_SQL . ")
-		WHEN 'allchats' THEN (channel = 'chat' AND status <> 'spam' AND merged_into IS NULL)
-		WHEN 'snoozed' THEN (" . self::ACTIVE_SQL . " AND snoozed_until > UTC_TIMESTAMP())
-		WHEN 'closed' THEN (status = 'closed' AND " . self::INBOX_SQL . ")
-		WHEN 'spam' THEN (status = 'spam')
-		WHEN 'all' THEN (status <> 'spam' AND merged_into IS NULL AND " . self::INBOX_SQL . ")
-		WHEN 'everything' THEN (status <> 'spam' AND merged_into IS NULL)
-		ELSE (" . self::ACTIVE_SQL . ' AND ' . self::AWAKE_SQL . ')
-	END)';
+	const FOLDER_WHERE = array(
+		'reply'      => "(status = 'open' AND " . self::AWAKE_SQL . ' AND merged_into IS NULL AND ' . self::INBOX_SQL . ')',
+		'waiting'    => "(status = 'pending' AND " . self::AWAKE_SQL . ' AND merged_into IS NULL AND ' . self::INBOX_SQL . ')',
+		'unassigned' => "(status = 'open' AND assignee_id IS NULL AND " . self::AWAKE_SQL . ' AND merged_into IS NULL AND ' . self::INBOX_SQL . ')',
+		'mine'       => '(' . self::ACTIVE_SQL . ' AND ' . self::AWAKE_SQL . ' AND assignee_id = %d)',
+		'assigned'   => '(' . self::ACTIVE_SQL . ' AND ' . self::AWAKE_SQL . ' AND assignee_id IS NOT NULL)',
+		'chats'      => "(channel = 'chat' AND chat_state = 'live' AND status <> 'spam' AND merged_into IS NULL)",
+		'missed'     => "(channel = 'chat' AND COALESCE(chat_state, '') NOT IN ('live','email') AND status = 'open' AND merged_into IS NULL AND " . self::AWAKE_SQL . ')',
+		'allchats'   => "(channel = 'chat' AND status <> 'spam' AND merged_into IS NULL)",
+		'snoozed'    => '(' . self::ACTIVE_SQL . ' AND snoozed_until > UTC_TIMESTAMP())',
+		'closed'     => "(status = 'closed' AND " . self::INBOX_SQL . ')',
+		'spam'       => "(status = 'spam')",
+		'all'        => "(status <> 'spam' AND merged_into IS NULL AND " . self::INBOX_SQL . ')',
+		'everything' => "(status <> 'spam' AND merged_into IS NULL)",
+		''           => '(' . self::ACTIVE_SQL . ' AND ' . self::AWAKE_SQL . ')',
+	);
 
-	/** The two values FOLDER_SQL takes. */
-	public static function folder_args( $folder, $user_id = null ) {
-		return array( isset( self::FOLDERS[ $folder ] ) ? (string) $folder : '', (int) ( $user_id ?: get_current_user_id() ) );
+	/** Folders whose number shows in the sidebar; they all lie within COUNTED_SQL. */
+	const COUNTED = array( 'reply', 'waiting', 'unassigned', 'mine', 'assigned', 'chats', 'missed', 'allchats', 'snoozed' );
+	const COUNTED_SQL = "(status IN ('open','pending') OR channel = 'chat')";
+
+	/**
+	 * A folder's condition and its values: array( SQL, values ). Unknown folders get the active ones.
+	 *
+	 * @return array{0:string, 1:array}
+	 */
+	public static function folder_sql( $folder, $user_id = null ) {
+		$folder = isset( self::FOLDER_WHERE[ $folder ] ) ? (string) $folder : '';
+		return array( self::FOLDER_WHERE[ $folder ], $folder === 'mine' ? array( (int) ( $user_id ?: get_current_user_id() ) ) : array() );
 	}
 
 	public static function count_folder( $folder, $user_id = null ) {
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the SQL text is a fixed class constant (no input in it); every value goes through a placeholder.
-		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE ' . self::FOLDER_SQL, array_merge( array( Db::t( 'tickets' ) ), self::folder_args( $folder, $user_id ) ) ) );
+		list( $sql, $args ) = self::folder_sql( $folder, $user_id );
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,PluginCheck.Security.DirectDB.UnescapedDBParameter -- the SQL text is a fixed class constant (no input in it); every value goes through a placeholder.
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE ' . $sql, array_merge( array( Db::t( 'tickets' ) ), $args ) ) );
 	}
 
+	/**
+	 * The sidebar numbers in one query over the active tickets and chats only (a few thousand rows even
+	 * on a shop with 100,000 old conversations), plus "Needs reply" split into mine / nobody's / urgent.
+	 */
 	public static function folder_counts( $user_id = null ) {
 		global $wpdb;
+		$uid  = (int) ( $user_id ?: get_current_user_id() );
+		$sums = array();
+		foreach ( self::COUNTED as $f ) {
+			$sums[] = 'SUM(' . self::FOLDER_WHERE[ $f ] . ') AS ' . $f;
+		}
+		$reply  = self::FOLDER_WHERE['reply'];
+		$sums[] = "SUM($reply AND assignee_id = %d) AS reply_mine";
+		$sums[] = "SUM($reply AND assignee_id IS NULL) AS reply_unassigned";
+		$sums[] = "SUM($reply AND " . self::ATTENTION_SQL . ') AS reply_urgent';
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,PluginCheck.Security.DirectDB.UnescapedDBParameter -- the SQL text is built only from fixed class constants (no input in it); the user id goes through a placeholder (twice: "mine" and reply_mine).
+		$row = (array) $wpdb->get_row( $wpdb->prepare( 'SELECT ' . implode( ', ', $sums ) . ' FROM %i WHERE ' . self::COUNTED_SQL, $uid, $uid, Db::t( 'tickets' ) ) );
 		$out = array();
 		foreach ( array_keys( self::FOLDERS ) as $f ) {
-			$out[ $f ] = in_array( $f, array( 'closed', 'spam', 'all', 'everything' ), true ) ? null : self::count_folder( $f, $user_id );
+			$out[ $f ] = in_array( $f, self::COUNTED, true ) ? (int) ( $row[ $f ] ?? 0 ) : null;
 		}
-		// Needs reply, split for teams: mine / nobody's yet / urgent.
-		$uid   = (int) ( $user_id ?: get_current_user_id() );
-		$reply = array_merge( array( Db::t( 'tickets' ) ), self::folder_args( 'reply', $uid ) );
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- the SQL text is a fixed class constant (no input in it); every value goes through a placeholder (the values are passed as one array).
-		$out['reply_mine']       = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE ' . self::FOLDER_SQL . ' AND assignee_id = %d', array_merge( $reply, array( $uid ) ) ) );
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the SQL text is a fixed class constant (no input in it); every value goes through a placeholder.
-		$out['reply_unassigned'] = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE ' . self::FOLDER_SQL . ' AND assignee_id IS NULL', $reply ) );
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the SQL text is a fixed class constant (no input in it); every value goes through a placeholder.
-		$out['reply_urgent']     = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE ' . self::FOLDER_SQL . ' AND ' . self::ATTENTION_SQL, $reply ) );
+		foreach ( array( 'reply_mine', 'reply_unassigned', 'reply_urgent' ) as $k ) {
+			$out[ $k ] = (int) ( $row[ $k ] ?? 0 );
+		}
 		return $out;
 	}
 

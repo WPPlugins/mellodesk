@@ -13,6 +13,9 @@ class Plugin {
 		Crm\Woo::hooks();
 		Support\Portal::hooks();
 		Support\Docs::hooks();
+		Knowledge\Index::hooks();
+		Log::hooks();
+		SiteHealth::hooks();
 		Support\Form::hooks();
 		Support\Widget::hooks();
 		Support\Notify::hooks();
@@ -20,7 +23,7 @@ class Plugin {
 		add_action( 'mellodesk_mailbox_fetch', function () {
 			try {
 				Mail\Mailbox::fetch();
-			} catch ( \Throwable $e ) { // recorded for the health check
+			} catch ( \Throwable $e ) { // fetch() recorded it for the health check and the diagnostic log
 			}
 		} );
 		Store\SelfService::hooks();

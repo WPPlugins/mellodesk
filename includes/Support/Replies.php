@@ -1,6 +1,7 @@
 <?php
 namespace MelloDesk\Support;
 
+use MelloDesk\Log;
 use MelloDesk\Db;
 use MelloDesk\Settings;
 use MelloDesk\Mail\Mailer;
@@ -131,6 +132,7 @@ class Replies {
 			}
 			return true;
 		} catch ( \Throwable $e ) {
+			Log::error( 'send', 'Reply not sent: ' . $e->getMessage(), array( 'ticket' => (int) $t->id, 'message' => (int) $m->id ) );
 			Db::update( 'ticket_messages', $m->id, array( 'delivery' => 'failed', 'error' => mb_substr( $e->getMessage(), 0, 250 ), 'cc' => $cc ? implode( ',', $cc ) : null ) ); // "Try again" reaches the same people
 			return false;
 		}

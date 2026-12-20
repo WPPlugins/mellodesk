@@ -1,6 +1,7 @@
 <?php
 namespace MelloDesk\Support;
 
+use MelloDesk\Log;
 use MelloDesk\Db;
 use MelloDesk\Settings;
 use MelloDesk\Mail\Mailer;
@@ -39,6 +40,7 @@ class AutoReply {
 			Db::update( 'ticket_messages', $id, array( 'delivery' => 'sent' ) );
 			return true;
 		} catch ( \Throwable $e ) {
+			Log::error( 'send', 'Auto-reply not sent: ' . $e->getMessage(), array( 'ticket' => (int) $t->id ) );
 			Db::update( 'ticket_messages', $id, array( 'delivery' => 'failed', 'error' => mb_substr( $e->getMessage(), 0, 250 ) ) );
 			return false;
 		}

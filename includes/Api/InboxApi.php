@@ -10,6 +10,7 @@ use MelloDesk\Support\Tickets;
 use MelloDesk\Support\Desk;
 use MelloDesk\Support\Context;
 use MelloDesk\Support\Inbox;
+use MelloDesk\Support\MessageSearch;
 use MelloDesk\Support\Replies;
 use MelloDesk\Support\Rich;
 use MelloDesk\Support\Uploads;
@@ -96,49 +97,72 @@ class InboxApi extends Base {
 	}
 
 	/**
-	 * The conversation list: one fixed query. Every filter is a placeholder condition that is switched
-	 * off by an empty value ("%s = '' OR …"), and the order is a fixed set of CASE expressions chosen
-	 * by a mode value, so no SQL text is ever built from variables.
+	 * The conversation list. Its SQL text is put together only from the fixed class constants below
+	 * (the folder's condition, the filters that are set, the sort); every value is a placeholder. Only
+	 * the conditions in use go in, so MySQL can use the indexes on 100,000+ conversations.
 	 */
-	const LIST_WHERE = Tickets::FOLDER_SQL . "
-		AND (%s = '' OR t.id = %d OR t.subject LIKE %s OR t.email LIKE %s OR t.name LIKE %s OR t.preview LIKE %s OR EXISTS (SELECT 1 FROM %i sm WHERE sm.ticket_id = t.id AND sm.body LIKE %s))
-		AND (%s = '' OR t.status = %s)
-		AND (%s = '' OR t.priority = %s)
-		AND (%s = '' OR t.channel = %s)
-		AND (%s = '' OR (%s = 'none' AND t.assignee_id IS NULL) OR (%s <> 'none' AND t.assignee_id = %d))
-		AND (%s = '' OR EXISTS (SELECT 1 FROM %i x JOIN %i g ON g.id = x.tag_id WHERE x.ticket_id = t.id AND g.name = %s))
-		AND (%d = 0 OR t.contact_id = %d)";
+	const FILTERS = array(
+		'status'   => 't.status = %s',
+		'priority' => 't.priority = %s',
+		'channel'  => 't.channel = %s',
+		'tag'      => 'EXISTS (SELECT 1 FROM %i x JOIN %i g ON g.id = x.tag_id WHERE x.ticket_id = t.id AND g.name = %s)',
+		'contact'  => 't.contact_id = %d',
+		'nobody'   => 't.assignee_id IS NULL',
+		'assignee' => 't.assignee_id = %d',
+	);
 
-	const LIST_ORDER = "
-		CASE WHEN %s = 'rank' THEN (CASE WHEN t.id = %d THEN 0 WHEN t.subject LIKE %s THEN 1 WHEN (t.name LIKE %s OR t.email LIKE %s) THEN 2 WHEN t.preview LIKE %s THEN 3 ELSE 4 END) ELSE 0 END,
-		CASE WHEN %s = 'urgent' THEN " . Tickets::ATTENTION_SQL . " ELSE 0 END DESC,
-		CASE WHEN %s IN ('waiting','urgent') THEN (t.last_by = 'customer') ELSE 0 END DESC,
-		CASE WHEN %s IN ('waiting','urgent') THEN FIELD(t.priority,'urgent','high','normal','low') ELSE 0 END,
-		CASE WHEN %s IN ('waiting','urgent') THEN t.last_customer_at END ASC,
-		CASE WHEN %s = 'oldest' THEN t.last_activity_at END ASC,
-		CASE WHEN %s = 'created' THEN t.id END DESC,
-		t.last_activity_at DESC";
+	/** Search: the number, subject, customer and preview (5 values); message text is matched by MessageSearch. */
+	const SEARCH_SQL = 't.id = %d OR t.subject LIKE %s OR t.email LIKE %s OR t.name LIKE %s OR t.preview LIKE %s';
 
-	/** The values for LIST_WHERE, in order. */
-	private static function where_args( \WP_REST_Request $r ) {
+	/** Sort orders. "rank" (search in every folder) takes the ticket a reference points to and the search text. */
+	const ORDERS = array(
+		'urgent'  => Tickets::ATTENTION_SQL . " DESC, (t.last_by = 'customer') DESC, FIELD(t.priority,'urgent','high','normal','low'), t.last_customer_at ASC, t.last_activity_at DESC",
+		'waiting' => "(t.last_by = 'customer') DESC, FIELD(t.priority,'urgent','high','normal','low'), t.last_customer_at ASC, t.last_activity_at DESC",
+		'newest'  => 't.last_activity_at DESC, t.id DESC',
+		'oldest'  => 't.last_activity_at ASC, t.id ASC',
+		'created' => 't.id DESC',
+		'rank'    => 'CASE WHEN t.id = %d THEN 0 WHEN t.subject LIKE %s THEN 1 WHEN (t.name LIKE %s OR t.email LIKE %s) THEN 2 WHEN t.preview LIKE %s THEN 3 ELSE 4 END, t.last_activity_at DESC',
+	);
+
+	/**
+	 * The list's WHERE: array( SQL, values ).
+	 *
+	 * @return array{0:string, 1:array}
+	 */
+	private static function where( \WP_REST_Request $r ) {
 		global $wpdb;
-		$folder = self::str( $r, 'folder', 'reply' );
-		$q      = self::str( $r, 'q' );
-		$like   = '%' . $wpdb->esc_like( $q ) . '%';
-		$hit    = $q !== '' ? Tickets::by_ref( $q ) : null;
-		$asg    = $r->get_param( 'assignee' ) !== null ? self::str( $r, 'assignee' ) : '';
-		$tag    = self::str( $r, 'tag' );
-		$cid    = self::int( $r, 'contact' );
-		return array_merge(
-			Tickets::folder_args( isset( Tickets::FOLDERS[ $folder ] ) ? $folder : 'reply' ),
-			array( $q, $hit ? (int) $hit->id : 0, $like, $like, $like, $like, Db::t( 'ticket_messages' ), $like ),
-			array( self::str( $r, 'status' ), self::str( $r, 'status' ) ),
-			array( self::str( $r, 'priority' ), self::str( $r, 'priority' ) ),
-			array( self::str( $r, 'channel' ), self::str( $r, 'channel' ) ),
-			array( $asg, $asg, $asg, (int) $asg ),
-			array( $tag, Db::t( 'ticket_tags' ), Db::t( 'tags' ), $tag ),
-			array( $cid, $cid )
-		);
+		list( $sql, $args ) = Tickets::folder_sql( self::str( $r, 'folder', 'reply' ) );
+		$parts = array( $sql );
+		$q     = self::str( $r, 'q' );
+		if ( $q !== '' ) {
+			$hit  = Tickets::by_ref( $q );
+			$like = '%' . $wpdb->esc_like( $q ) . '%';
+			$in      = MessageSearch::ticket_ids( $q ); // conversations whose messages contain the words
+			$parts[] = '(' . self::SEARCH_SQL . ( $in ? ' OR t.id IN (' . Db::ph( $in ) . ')' : '' ) . ')';
+			$args    = array_merge( $args, array( $hit ? (int) $hit->id : 0, $like, $like, $like, $like ), $in );
+		}
+		foreach ( array( 'status', 'priority', 'channel' ) as $k ) {
+			if ( self::str( $r, $k ) !== '' ) {
+				$parts[] = self::FILTERS[ $k ];
+				$args[]  = self::str( $r, $k );
+			}
+		}
+		$asg = $r->get_param( 'assignee' ) !== null ? self::str( $r, 'assignee' ) : '';
+		if ( $asg === 'none' ) {
+			$parts[] = self::FILTERS['nobody'];
+		} elseif ( $asg !== '' ) {
+			$parts[] = self::FILTERS['assignee'];
+			$args[]  = (int) $asg;
+		}
+		if ( self::str( $r, 'tag' ) !== '' ) {
+			$parts[] = self::FILTERS['tag'];
+			$args    = array_merge( $args, array( Db::t( 'ticket_tags' ), Db::t( 'tags' ), self::str( $r, 'tag' ) ) );
+		}
+		if ( self::int( $r, 'contact' ) ) {
+			$parts[] = self::FILTERS['contact'];
+			$args[]  = self::int( $r, 'contact' );
+		}
+		return array( implode( ' AND ', $parts ), $args );
 	}
 
 	public static function index( \WP_REST_Request $r ) {
@@ -158,13 +182,13 @@ class InboxApi extends Base {
 		}
 		$hit   = $mode === 'rank' ? Tickets::by_ref( $q ) : null;
 		$like  = '%' . $wpdb->esc_like( $q ) . '%';
-		$order = array( $mode, $hit ? (int) $hit->id : 0, $like, $like, $like, $like, $mode, $mode, $mode, $mode, $mode, $mode );
-		$where = self::where_args( $r );
+		$order = $mode === 'rank' ? array( $hit ? (int) $hit->id : 0, $like, $like, $like, $like ) : array();
+		list( $where, $args ) = self::where( $r );
 		$tt    = Db::t( 'tickets' );
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- the SQL text is a fixed class constant (no input in it); every value goes through a placeholder (the values are passed as one array).
-		$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT t.* FROM %i t WHERE ' . self::LIST_WHERE . ' ORDER BY ' . self::LIST_ORDER . ' LIMIT %d OFFSET %d', array_merge( array( $tt ), $where, $order, array( $per, $offset ) ) ) );
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the SQL text is a fixed class constant (no input in it); every value goes through a placeholder.
-		$total = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i t WHERE ' . self::LIST_WHERE, array_merge( array( $tt ), $where ) ) );
+		// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,PluginCheck.Security.DirectDB.UnescapedDBParameter -- the SQL text is built only from fixed class constants and "%d,%d…" placeholder lists (no input in it); every value goes through a placeholder (passed as one array).
+		$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT t.* FROM %i t WHERE ' . $where . ' ORDER BY ' . self::ORDERS[ $mode ] . ' LIMIT %d OFFSET %d', array_merge( array( $tt ), $args, $order, array( $per, $offset ) ) ) );
+		$total = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i t WHERE ' . $where, array_merge( array( $tt ), $args ) ) );
+		// phpcs:enable
 		$ids   = Db::ids( wp_list_pluck( $rows, 'id' ) );
 		$ph    = Db::ph( $ids );
 		$tags  = array();
@@ -175,13 +199,14 @@ class InboxApi extends Base {
 		$drafts = array_flip( array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT ticket_id FROM %i WHERE kind = 'draft' AND ticket_id IN ($ph)", array_merge( array( Db::t( 'ticket_messages' ) ), $ids ) ) ) ) );
 		// phpcs:enable
 		return array(
-			'items'  => array_map( function ( $t ) use ( $tags, $drafts ) {
+			'items'    => array_map( function ( $t ) use ( $tags, $drafts ) {
 				return self::out( $t, array( 'tags' => $tags[ (int) $t->id ] ?? array(), 'has_draft' => isset( $drafts[ (int) $t->id ] ) ) );
 			}, $rows ),
-			'total'  => $total,
-			'page'   => $page,
-			'pages'  => (int) ceil( $total / $per ),
-			'counts' => Tickets::folder_counts(),
+			'total'    => $total,
+			'page'     => $page,
+			'per_page' => $per,
+			'pages'    => (int) ceil( $total / $per ),
+			'counts'   => Tickets::folder_counts(),
 		);
 	}
 
@@ -605,6 +630,7 @@ class InboxApi extends Base {
 	public static function macro_delete( \WP_REST_Request $r ) {
 		global $wpdb;
 		$wpdb->delete( Db::t( 'macros' ), array( 'id' => (int) $r['id'] ) );
+		do_action( 'mellodesk_macro_deleted', (int) $r['id'] );
 		return array( 'ok' => true, 'message' => 'Deleted.' );
 	}
 

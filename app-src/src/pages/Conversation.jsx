@@ -10,7 +10,7 @@ import Editor, { htmlToText, isEmptyHtml } from '../ui/Editor';
 import { CHANNEL, PRIORITY, RATING, STATUS } from '../lib/labels';
 import { Avatar, Badge, Banner, Button, ErrorBox, Input, Kbd, Menu, Modal, Select, Skeleton, TagInput, Textarea, cx, useConfirm, SearchInput } from '../ui';
 import { SnoozeModal, lastList } from './Inbox';
-import { AiDraftButton, AiRewriteMenu } from './AiTools';
+import { AiDraftButton, AiRewriteMenu, AiSummaryButton, AiSummaryCard, AiTranslateMessage } from './AiTools';
 
 const draftKey = (id, mode) => `mellodesk_draft_${id}_${mode}`;
 const readDraft = (id, mode) => {
@@ -194,6 +194,7 @@ function Message({ m, t, last, onResend }) {
         </div>
         {m.cc && m.cc.length > 0 && <div className="m-msg-cc">Cc: {m.cc.join(', ')}</div>}
         <LongBody text={m.body} html={m.format === 'html'} open={last} />
+        {m.kind === 'customer' && <AiTranslateMessage ticketId={t.id} messageId={m.id} />}
         <Files files={m.files} />
         {m.sources && m.sources.length > 0 && (
           <div className="m-msg-sources">
@@ -478,7 +479,7 @@ function Composer({ data, onSent, focusRef, typingRef }) {
           </Pop>
           <Button size="sm" variant="ghost" icon={Paperclip} onClick={() => fileRef.current.click()} title="Attach files" aria-label="Attach files" />
           {mode === 'reply' && <AiDraftButton ticketId={t.id} hasText={!empty} onDraft={setEditorHtml} />}
-          {mode === 'reply' && <AiRewriteMenu html={empty ? '' : text} onRewrite={setEditorHtml} />}
+          {mode === 'reply' && <AiRewriteMenu ticketId={t.id} html={empty ? '' : text} onRewrite={setEditorHtml} />}
           <input ref={fileRef} type="file" multiple hidden onChange={(e) => (setFiles([...files, ...e.target.files]), (e.target.value = ''))} />
         </div>
         <div className="m-row">
@@ -831,6 +832,7 @@ export default function Conversation({ params }) {
   const [modal, setModal] = useState(null);
   const [editSubject, setEditSubject] = useState(false);
   const [showTags, setShowTags] = useState(false);
+  const [summary, setSummary] = useState(null);
   const threadRef = useRef();
   const focusRef = useRef(() => {});
   const typingRef = useRef(0);
@@ -846,6 +848,7 @@ export default function Conversation({ params }) {
       .catch(setError);
   useEffect(() => {
     setData(null);
+    setSummary(null); // a summary belongs to the conversation it was made for
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -1012,6 +1015,7 @@ export default function Conversation({ params }) {
               items={Object.entries(PRIORITY).map(([k, [l]]) => ({ label: l, onClick: () => update({ priority: k }, `Priority: ${l}.`) }))}
             />
             )}
+            <AiSummaryButton ticketId={t.id} onSummary={setSummary} />
             <Button size="sm" icon={Tag} onClick={() => setShowTags(!showTags)} variant={showTags ? 'soft' : 'secondary'}>
               {t.tags.length ? t.tags.length : 'Tag'}
             </Button>
@@ -1066,6 +1070,8 @@ export default function Conversation({ params }) {
             New messages go there.
           </Banner>
         )}
+
+        {summary && <AiSummaryCard ticketId={t.id} text={summary} onClose={() => setSummary(null)} onNoteSaved={load} />}
 
         <div className="m-thread" ref={threadRef}>
           {data.messages.filter((m) => !(m.kind === 'system' && m.store)).map((m, i, list) => (

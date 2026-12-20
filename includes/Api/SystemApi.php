@@ -35,6 +35,9 @@ class SystemApi extends Base {
 		self::route( 'POST', '/team/invite', array( __CLASS__, 'team_invite' ), 'manage' );
 		self::route( 'POST', '/tools/(?P<tool>[a-z_]+)', array( __CLASS__, 'tool' ), 'manage' );
 		self::route( 'POST', '/queue/run', array( __CLASS__, 'run_queue' ), 'support' );
+		self::route( 'GET', '/log', array( __CLASS__, 'log' ), 'manage' );
+		self::route( 'POST', '/log/clear', array( __CLASS__, 'log_clear' ), 'manage' );
+		self::route( 'GET', '/system-info', array( __CLASS__, 'system_info' ), 'manage' );
 	}
 
 	public static function team() {
@@ -311,7 +314,7 @@ class SystemApi extends Base {
 
 	public static function settings_save( \WP_REST_Request $r ) {
 		$defaults = Settings::defaults_list();
-		$checks   = array( 'support_plus_address', 'auto_reply', 'hours_enabled', 'routing_skip_away', 'csat_enabled', 'csat_comment', 'notify_email', 'widget_enabled', 'widget_docs', 'widget_chat', 'widget_ask_name', 'widget_avatars', 'gravatar', 'woo_sync', 'self_track', 'self_downloads', 'self_download_links', 'imap_mark_seen', 'thanks_keep_closed' );
+		$checks   = array( 'support_plus_address', 'auto_reply', 'hours_enabled', 'routing_skip_away', 'csat_enabled', 'csat_comment', 'notify_email', 'widget_enabled', 'widget_docs', 'widget_chat', 'widget_ask_name', 'widget_avatars', 'gravatar', 'woo_sync', 'self_track', 'self_downloads', 'self_download_links', 'imap_mark_seen', 'thanks_keep_closed', 'delete_data_on_uninstall' );
 		$numbers  = array( 'vip_spent', 'close_pending_days', 'chat_wait_minutes', 'mail_quiet_hours', 'imap_port', 'imap_import_days' );
 		$areas    = array( 'support_signature', 'company_address', 'auto_reply_body', 'auto_reply_after_hours', 'widget_greeting', 'widget_exclude', 'holidays' );
 		$emails   = array( 'from_email', 'support_from_email' );
@@ -388,6 +391,23 @@ class SystemApi extends Base {
 	public static function run_queue() {
 		\MelloDesk\Queue::run_due( 'Mello button' );
 		return array( 'ok' => true, 'message' => 'Background jobs ran.' );
+	}
+
+	/** Settings → Tools → Problem log, newest first. */
+	public static function log() {
+		return array( 'items' => array_map( function ( $e ) {
+			return array( 'at' => gmdate( 'c', $e['at'] ), 'level' => $e['level'], 'area' => $e['area'], 'message' => $e['message'], 'context' => (object) $e['context'], 'count' => $e['count'] );
+		}, \MelloDesk\Log::entries() ) );
+	}
+
+	/** "Copy system info" (Quick setup, Settings → Tools): plain text an owner pastes into a support request. */
+	public static function system_info() {
+		return array( 'text' => \MelloDesk\SiteHealth::text() );
+	}
+
+	public static function log_clear() {
+		\MelloDesk\Log::clear();
+		return array( 'ok' => true, 'message' => 'Problem log cleared.' );
 	}
 
 	public static function tool( \WP_REST_Request $r ) {

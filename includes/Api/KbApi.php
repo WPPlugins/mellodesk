@@ -96,6 +96,7 @@ class KbApi extends Base {
 	public static function article_delete( \WP_REST_Request $r ) {
 		global $wpdb;
 		$wpdb->delete( Db::t( 'kb_articles' ), array( 'id' => (int) $r['id'] ) );
+		do_action( 'mellodesk_article_deleted', (int) $r['id'] );
 		return array( 'ok' => true, 'message' => 'Article deleted.' );
 	}
 

@@ -109,6 +109,8 @@ class Settings {
 			'oauth_ms_id'          => '',
 			'oauth_ms_secret'      => '',
 			'vip_spent'            => 500,
+			// Plugins → Delete keeps every conversation unless the owner turns this on (uninstall.php).
+			'delete_data_on_uninstall' => 0,
 		);
 	}
 

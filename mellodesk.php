@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       MelloDesk – AI Support: Live Chat, Tickets & Help Desk for WooCommerce
  * Description:       Answer every WooCommerce customer faster. AI help desk with live chat, support tickets and AI reply drafts that read the order.
- * Version:           1.2.0
+ * Version:           1.3.0
  * Requires at least: 6.9
  * Requires PHP:      8.0
  * Author:            Toufiq Abedin
@@ -15,8 +15,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MELLODESK_VERSION', '1.2.0' );
-define( 'MELLODESK_DB_VERSION', '2' );
+define( 'MELLODESK_VERSION', '1.3.0' );
+define( 'MELLODESK_DB_VERSION', '4' );
 define( 'MELLODESK_FILE', __FILE__ );
 define( 'MELLODESK_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MELLODESK_URL', plugin_dir_url( __FILE__ ) );

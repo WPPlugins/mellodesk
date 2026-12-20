@@ -6,8 +6,10 @@ import { act, api, bootStore, navigate, refreshBoot, setLeaveGuard, toast, toast
 import { num } from '../lib/format';
 import MailboxPanel from './Mailbox';
 import AiSettings from './AiSettings';
+import ProblemLog from './ProblemLog';
 import { Avatar, Banner, Button, Card, Checkbox, Choice, CopyField, Disclosure, Input, Link, Modal, PageHeader, Rows, Select, Skeleton, Textarea, Toggle, cx, useConfirm } from '../ui';
 import CronHelp from '../ui/CronHelp';
+import CopySystemInfo from '../ui/CopySystemInfo';
 
 const TABS = {
   mailbox: ['Mailbox & email', 'Where replies come from, and how email gets in and out.'],
@@ -525,6 +527,11 @@ export default function Settings({ params }) {
     if (!(await confirm({ title: 'Remove this key?', text: 'Email stops working until you add a new one.', confirm: 'Remove', danger: true }))) return;
     (await act(api('/settings/clear', { method: 'POST', body: { key: k } }))) && (q.reload(), refreshBoot());
   };
+  // Tools: saved at once (the Tools tab has no save bar). Turning it on asks first: it cannot be undone after a delete.
+  const dataOnDelete = async (x) => {
+    if (x && !(await confirm({ title: 'Delete everything with the plugin?', text: 'When MelloDesk is deleted under Plugins, every conversation, customer, help article and setting is removed for good.', confirm: 'Turn on', danger: true }))) return;
+    (await act(api('/settings', { method: 'PUT', body: { values: { delete_data_on_uninstall: x ? 1 : 0 } } }))) && q.reload();
+  };
   const sec = { v, has: d.has, set, clear };
   const driver = v.driver || 'wp_mail';
   const mailboxOn = ['imap', 'oauth'].includes(v.mailbox_mode);
@@ -893,10 +900,24 @@ export default function Settings({ params }) {
                 <CronHelp cron={{ url: d.urls.cron, command: d.urls.cron_command }} />
               </Disclosure>
             </Section>
-            <Section title="System">
+            <Section title="System" text="Asking for help? Copy system info and paste it into your message: versions, settings, checks and the problem log, never passwords.">
               <Rows rows={[['Mello', d.system.version], ['WordPress', d.system.wp], ['PHP', d.system.php], ['Email via', d.system.driver], ['Time zone', d.system.timezone], ...d.system.counts.map((c) => [c.label, num(c.value)])]} />
+              <div className="m-row">
+                <CopySystemInfo variant="secondary" />
+              </div>
             </Section>
           </Card>
+          <Card>
+            <Section title="When the plugin is deleted" text="Deleting MelloDesk under Plugins keeps your conversations, customers, help articles and settings, so installing it again brings everything back.">
+              <Toggle
+                label="Delete all MelloDesk data when the plugin is deleted"
+                hint={on('delete_data_on_uninstall') ? 'On: deleting the plugin removes all MelloDesk data for good.' : 'Off: your data stays, even if the plugin is deleted.'}
+                checked={on('delete_data_on_uninstall')}
+                onChange={dataOnDelete}
+              />
+            </Section>
+          </Card>
+          <ProblemLog />
         </div>
       )}
 

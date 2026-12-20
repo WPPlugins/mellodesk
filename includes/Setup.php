@@ -75,6 +75,17 @@ class Setup {
 		$health = Health::status();
 		$out    = array();
 
+		// 0. Saved passwords and keys that can no longer be read (MEL-149). Shown only when it happens.
+		$lost = Crypt::problems();
+		if ( $lost ) {
+			$out[] = self::item( 'secrets', 'essential', 'issue', __( 'Saved passwords', 'mellodesk' ),
+				__( 'Some passwords or keys saved in MelloDesk can no longer be read.', 'mellodesk' ),
+				array( 'label' => __( 'Fix it', 'mellodesk' ), 'to' => $lost[0]['to'] ),
+				array( 'problem' => implode( ' ', array_map( function ( $p ) {
+					return $p['title'] . ' ' . $p['fix'];
+				}, $lost ) ) ) );
+		}
+
 		// 1. Who replies come from.
 		$from = (string) Settings::get( 'support_from_email' );
 		$name = trim( (string) Settings::get( 'support_from_name' ) );
@@ -238,6 +249,7 @@ class Setup {
 			), 'support' );
 			$r = array( 'ok' => true, 'at' => time(), 'error' => '' );
 		} catch ( \Throwable $e ) {
+			Log::warning( 'setup', 'Test email failed: ' . $e->getMessage() );
 			$r = array( 'ok' => false, 'at' => time(), 'error' => $e->getMessage() );
 		}
 		update_option( self::SENDTEST, $r, false );
@@ -290,6 +302,7 @@ class Setup {
 			$ok = true;
 		} catch ( \Throwable $e ) {
 			$error = $e->getMessage();
+			Log::warning( 'setup', 'Email round-trip test failed: ' . $error );
 		}
 		Desk::$quiet = false;
 		if ( $tid ) {

@@ -390,6 +390,12 @@ class Mailer {
 			$p->SMTPAuth      = $user !== '';
 			$p->Username      = $user;
 			$p->Password      = isset( $over['smtp_pass'] ) && $over['smtp_pass'] !== '' ? (string) $over['smtp_pass'] : \MelloDesk\Crypt::dec( Settings::get( 'smtp_pass' ) );
+			$why              = $user !== '' && $p->Password === '' ? \MelloDesk\Crypt::problem( 'smtp_pass' ) : '';
+			if ( $why !== '' ) {
+				// Not a login error: the saved password cannot be read (MEL-149).
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Plain text for the admin app's JSON and the health panel; React escapes it.
+				throw new \RuntimeException( $why );
+			}
 		}
 		$p->CharSet = 'UTF-8';
 		$p->Timeout = (int) ( $over['timeout'] ?? 20 );

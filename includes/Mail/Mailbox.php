@@ -1,6 +1,7 @@
 <?php
 namespace MelloDesk\Mail;
 
+use MelloDesk\Log;
 use MelloDesk\Crypt;
 use MelloDesk\Settings;
 use MelloDesk\Support\Inbox;
@@ -86,7 +87,9 @@ class Mailbox {
 			$imap->login_oauth( $c['user'], OAuth::access_token() );
 		} else {
 			if ( (string) $c['pass'] === '' ) {
-				throw new \RuntimeException( 'Type the mailbox password.' );
+				// A saved password that cannot be read is not a wrong password: say what happened (MEL-149).
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Plain text for the admin app's JSON and the health panel; React escapes it.
+				throw new \RuntimeException( Crypt::problem( 'imap_pass' ) ?: __( 'Type the mailbox password.', 'mellodesk' ) );
 			}
 			$imap->login( $c['user'], $c['pass'] );
 		}
@@ -170,6 +173,7 @@ class Mailbox {
 					} catch ( \Throwable $e ) {
 						// One odd email must never block the mailbox: note it and move on.
 						$odd++;
+						Log::warning( 'mailbox', 'Skipped one email that could not be read: ' . $e->getMessage(), array( 'uid' => (int) $uid ) );
 						self::put_state( array( 'last_skipped' => array( 'uid' => (int) $uid, 'at' => time(), 'error' => mb_substr( $e->getMessage(), 0, 200 ) ) ) );
 					}
 					if ( Settings::get( 'imap_mark_seen', 1 ) ) {
@@ -188,6 +192,7 @@ class Mailbox {
 			}
 		} catch ( \Throwable $e ) {
 			$st = self::state();
+			Log::error( 'mailbox', 'Could not check the mailbox: ' . $e->getMessage() );
 			self::put_state( array( 'last_check' => time(), 'last_error' => mb_substr( $e->getMessage(), 0, 300 ), 'error_since' => ! empty( $st['error_since'] ) ? $st['error_since'] : time() ) );
 			delete_transient( 'mellodesk_mailbox_lock' );
 			throw $e;

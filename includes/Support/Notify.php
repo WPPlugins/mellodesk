@@ -1,6 +1,7 @@
 <?php
 namespace MelloDesk\Support;
 
+use MelloDesk\Log;
 use MelloDesk\Db;
 use MelloDesk\Settings;
 use MelloDesk\Mail\Mailer;
@@ -52,6 +53,7 @@ class Notify {
 						'layout'    => 'team',
 					), 'support' );
 				} catch ( \Throwable $e ) { // a failed notice never breaks the inbox
+					Log::warning( 'send', 'Team email notice not sent: ' . $e->getMessage() );
 				}
 			}
 		}

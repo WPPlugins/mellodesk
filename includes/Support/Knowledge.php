@@ -2,53 +2,46 @@
 namespace MelloDesk\Support;
 
 use MelloDesk\Db;
+use MelloDesk\Knowledge\Search;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Finds the knowledge base articles that fit a question. Word matching, title counts more.
- * Good for a few hundred articles; swap for embeddings later without changing callers.
+ * Help center helpers: article search (through the knowledge index), slugs, excerpts and the light
+ * markdown used for article bodies.
  */
 class Knowledge {
 
-	const STOP = array( 'the', 'and', 'for', 'you', 'your', 'with', 'this', 'that', 'have', 'from', 'but', 'not', 'are', 'was', 'can', 'how', 'what', 'when', 'why', 'does', 'did', 'will', 'there', 'they', 'them', 'our', 'any', 'all', 'please', 'thanks', 'thank', 'hello', 'dear', 'get', 'got', 'its', 'just', 'would', 'could', 'should', 'into', 'about', 'some', 'also', 'still', 'need', 'want', 'like' );
-
+	/**
+	 * Help center articles that fit a question, best first (whole articles, for lists and links).
+	 * Uses the knowledge index (Knowledge\Search); a hit in any section of an article counts.
+	 *
+	 * @return object[] Article rows: id, title, slug, body, category_id, score.
+	 */
 	public static function search( $text, $limit = 4, $public_only = false ) {
 		global $wpdb;
-		// At most 8 words from the first 200 characters, so a long query cannot make the search heavy.
-		$words = array_slice( array_unique( self::words( mb_substr( (string) $text, 0, 200 ) ) ), 0, 8 );
-		if ( ! $words ) {
+		$best = array();
+		foreach ( Search::run( (string) $text, array( 'limit' => $limit * 2, 'public_only' => $public_only, 'sources' => array( 'article' ) ) ) as $hit ) {
+			$id = (int) $hit->source_id;
+			if ( ! isset( $best[ $id ] ) ) {
+				$best[ $id ] = $hit->score;
+			}
+		}
+		$best = array_slice( $best, 0, $limit, true );
+		if ( ! $best ) {
 			return array();
 		}
-		// Only articles that contain at least one of the words are read (at most 200), never the whole table.
-		// The words are letters and digits only (see words()), so they are safe in one REGEXP alternation.
-		$re   = implode( '|', $words );
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, title, slug, body, category_id FROM %i WHERE status = 'published' AND (%d = 0 OR visibility = 'public') AND (title REGEXP %s OR body REGEXP %s) ORDER BY views DESC, id DESC LIMIT 200", Db::t( 'kb_articles' ), $public_only ? 1 : 0, $re, $re ) );
-		$scored = array();
+		$ids  = array_keys( $best );
+		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Db::ph() gives only "%d,%d…" placeholders; the ids are in the args.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, title, slug, body, category_id FROM %i WHERE status = \'published\' AND id IN (' . Db::ph( $ids ) . ')', array_merge( array( Db::t( 'kb_articles' ) ), $ids ) ) );
+		// phpcs:enable
 		foreach ( $rows as $a ) {
-			$title = self::words( $a->title );
-			$body  = array_count_values( self::words( $a->body ) );
-			$score = 0;
-			foreach ( $words as $w ) {
-				$score += in_array( $w, $title, true ) ? 3 : 0;
-				$score += min( 3, $body[ $w ] ?? 0 );
-			}
-			if ( $score >= 3 ) {
-				$a->score = $score;
-				$scored[] = $a;
-			}
+			$a->score = $best[ (int) $a->id ];
 		}
-		usort( $scored, function ( $x, $y ) {
-			return $y->score <=> $x->score;
+		usort( $rows, function ( $x, $y ) use ( $ids ) {
+			return array_search( (int) $x->id, $ids, true ) <=> array_search( (int) $y->id, $ids, true );
 		} );
-		return array_slice( $scored, 0, $limit );
-	}
-
-	public static function words( $text ) {
-		preg_match_all( '/[\p{L}\p{N}]{3,}/u', mb_strtolower( (string) $text ), $m );
-		return array_values( array_filter( $m[0], function ( $w ) {
-			return ! in_array( $w, self::STOP, true );
-		} ) );
+		return $rows;
 	}
 
 	public static function slug( $title, $id = 0 ) {

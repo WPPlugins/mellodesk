@@ -1,6 +1,7 @@
 <?php
 namespace MelloDesk\Api;
 
+use MelloDesk\Log;
 use MelloDesk\Db;
 use MelloDesk\Plugin;
 
@@ -20,6 +21,9 @@ abstract class Base {
 					$out = call_user_func( $cb, $r );
 					return $out instanceof \WP_REST_Response || $out instanceof \WP_Error ? $out : rest_ensure_response( $out );
 				} catch ( \Throwable $e ) {
+					if ( $e instanceof \Error ) { // a PHP error is a bug, not a message for the person: keep where it happened
+						Log::error( 'rest', get_class( $e ) . ': ' . $e->getMessage() . ' in ' . basename( $e->getFile() ) . ':' . $e->getLine(), array( 'route' => $r->get_route() ) );
+					}
 					return new \WP_Error( 'mellodesk_error', $e->getMessage(), array( 'status' => 404 === $e->getCode() ? 404 : 400 ) ); // throw with code 404 for "not found"
 				}
 			},

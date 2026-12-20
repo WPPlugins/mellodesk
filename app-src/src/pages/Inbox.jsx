@@ -188,7 +188,8 @@ function InboxList({ query, chats }) {
   const dq = useDebounced(q, 300);
   const [filters, setFilters] = useState({ assignee: '', channel: '', priority: '', tag: query.tag || '' });
   const [sort, setSort] = useState('waiting');
-  const [page, setPage] = useState(1);
+  // The page is kept in the back link, so leaving a conversation returns to the same page of the list.
+  const [page, setPage] = useState(() => Math.max(1, parseInt(query.page, 10) || 1));
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [sel, setSel] = useState([]);
@@ -210,7 +211,8 @@ function InboxList({ query, chats }) {
         if (n !== seq.current) return;
         setData(d);
         lastList.ids = d.items.map((x) => x.id);
-        lastList.href = withQuery(base, { folder, q: dq, tag: filters.tag });
+        lastList.href = withQuery(base, { folder, q: dq, tag: filters.tag, page: d.page > 1 ? d.page : '' });
+        if (d.pages && page > d.pages) setPage(d.pages); // the list got shorter (closed, deleted): show its new last page
         bootStore.set((x) => ({ ...x, counts: d.counts }));
       })
       .catch((e) => n === seq.current && setError(e));
@@ -221,7 +223,14 @@ function InboxList({ query, chats }) {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [folder, dq, sort, page, filters, t, who]);
-  useEffect(() => setPage(1), [folder, dq, filters, sort]);
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (firstRun.current) {
+      firstRun.current = false;
+      return;
+    }
+    setPage(1);
+  }, [folder, dq, filters, sort]);
   // Live: refresh quietly every 15 s (5 s on the chats folder).
   useEffect(() => {
     const iv = setInterval(() => !document.hidden && load(true), folder === 'chats' || folder === 'missed' ? 5000 : 15000);
@@ -442,7 +451,7 @@ function InboxList({ query, chats }) {
         {data && data.pages > 1 && (
           <div className="m-pagination">
             <span className="m-muted">
-              Page {data.page} of {data.pages}
+              {(data.page - 1) * data.per_page + 1}–{(data.page - 1) * data.per_page + items.length} of {data.total.toLocaleString()}
             </span>
             <div className="m-row">
               <Button size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>

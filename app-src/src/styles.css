@@ -257,6 +257,16 @@ h1 .m-badge { font-size: 13px; letter-spacing: 0; }
 .m-banner-success { background: var(--green-bg); border-color: #c4e6d4; color: #135c40; }
 .m-banner-brand { background: #eef5f3; border-color: #d3e5e1; color: var(--brand-700); }
 .m-banner-action { flex: none; display: flex; gap: 8px; }
+/* AI summary above the thread (MEL-20) */
+.m-ai-summary { padding: 0 22px; flex: none; }
+.m-ai-summary .m-banner { align-items: flex-start; margin: 12px 0 0; }
+.m-ai-summary ul { margin: 6px 0 0; padding-left: 18px; color: var(--ink-2); }
+.m-ai-summary li { margin: 2px 0; line-height: 1.45; }
+/* Translation under a customer's message (MEL-21) */
+.m-msg-translate { margin-top: 6px; }
+.m-msg-translate > .m-btn { margin-left: -8px; color: var(--ink-2); }
+.m-msg-translation { margin-top: 6px; padding: 10px 12px; border-left: 3px solid var(--brand-100); background: var(--brand-50); border-radius: 0 8px 8px 0; white-space: pre-wrap; line-height: 1.5; }
+.m-msg-translation.is-same { color: var(--ink-2); font-style: italic; white-space: normal; }
 .m-banner .m-link { color: inherit !important; text-decoration: underline; }
 
 /* Empty, loading */
@@ -1495,3 +1505,8 @@ a.m-list-row:hover { background: #fbfaf7; }
   .m-wizard .m-step-sep { width: 16px; margin: 0 6px; }
   .m-wizard .m-step:not(.is-active) { font-size: 0; gap: 0; } /* numbers only, the current step keeps its name */
 }
+
+/* Settings → Tools → Problem log */
+.m-log td { vertical-align: top; }
+.m-log-more { padding: 12px 16px; }
+.m-sysinfo { width: 100%; min-height: 360px; font-size: 12px; white-space: pre; }

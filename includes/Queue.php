@@ -17,6 +17,7 @@ class Queue {
 		add_action( 'mellodesk_import', array( 'MelloDesk\\Crm\\Import', 'run' ) );
 		add_action( 'mellodesk_woo_backfill', array( 'MelloDesk\\Crm\\Woo', 'backfill' ) );
 		add_action( 'mellodesk_setup_roundtrip', array( 'MelloDesk\\Setup', 'roundtrip_job' ), 10, 2 );
+		add_action( Support\MessageSearch::JOB, array( 'MelloDesk\\Support\\MessageSearch', 'build_index' ) );
 		add_action( 'init', array( __CLASS__, 'ensure_recurring' ), 20 );
 	}
 
@@ -32,6 +33,7 @@ class Queue {
 		Support\Desk::close_pending();
 		Mail\Health::hourly();
 		Crm\Import::cleanup();
+		Support\MessageSearch::ensure_index(); // a site whose index could not be made yet tries again (once a day)
 	}
 
 	public static function now( $hook, array $args = array() ) {

@@ -4,7 +4,7 @@ Tags: live chat, helpdesk, support ticket, woocommerce, ai chatbot
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,7 +31,7 @@ Mello Desk turns your WordPress site into a help desk. Emails, chats and contact
 = Shared inbox =
 
 * Needs reply, All conversations, Waiting on customer, Snoozed, Closed and Spam, plus Mine / Unassigned / Assigned for teams.
-* Search, filters, bulk actions and keyboard shortcuts (j/k, Enter, r, n, s, Esc).
+* Search (also inside every message), filters, bulk actions and keyboard shortcuts (j/k, Enter, r, n, s, Esc). Stays fast with 100,000 conversations.
 * Reply with formatting, links, pictures and attachments. Private notes with @mentions.
 * Saved replies with placeholders (customer name, order number, order status, tracking link).
 * Tags, priority, assign, snooze (wakes up early when the customer writes), merge, forward and change customer.
@@ -74,6 +74,9 @@ Mello Desk turns your WordPress site into a help desk. Emails, chats and contact
 
 * "Draft with AI" writes a first reply from the conversation, your help articles, your saved replies and the customer's orders. You read it, change what you need and press Send. AI never sends anything by itself.
 * "Rewrite" fixes spelling and grammar or makes your reply clearer, friendlier, more formal or shorter. "Undo rewrite" brings your own words back.
+* "Summarize" sums up a long conversation in a few lines: what the customer wants, what happened, what is still open. Keep it as a private note with one click.
+* "Translate" shows a customer's message in your language, and translates your reply into the customer's language before you send it.
+* Drafts and the help center search find the right section of your help articles and saved replies, not just the article title.
 * Bring your own Claude (Anthropic) or OpenAI key in Settings → AI. You pay them directly for what you use; Mello Desk never sees or resells it. The key is stored encrypted and never shown again. AI stays off until you add a key.
 
 = Team and reports =
@@ -106,15 +109,23 @@ On your own site:
 * Files sent in conversations are in `wp-content/uploads/mellodesk/`, each in a folder with a random name. CSV files you import wait in `uploads/mellodesk/imports/` (closed to the web) and are deleted after the import.
 * Email attachments that are HTML, scripts, programs or other unknown types are not saved. The conversation gets a note naming them, so your team can ask the customer to send them another way.
 
-Data leaves your site only through the services you set up yourself; see External services below. Deleting the plugin removes its tables, settings and the `uploads/mellodesk` folder.
+Data leaves your site only through the services you set up yourself; see External services below.
+
+= What happens to my data if I delete the plugin? =
+
+It stays. Deactivating or deleting Mello Desk keeps every conversation, customer, help article and setting, so installing it again brings everything back. To remove everything when the plugin is deleted, turn on "Delete all MelloDesk data when the plugin is deleted" in Settings → Tools first. Then deleting the plugin removes its tables, settings, the Support agent role and the `uploads/mellodesk` folder. On a multisite network each site decides for itself.
 
 = Do I need an AI key? =
 
-No. Everything works without one, and AI stays off until you add a key. With a key from Claude (Anthropic) or OpenAI you get "Draft with AI" and "Rewrite" in the reply box. Get a key at console.anthropic.com or platform.openai.com, paste it in Settings → AI and press "Test the connection". The AI company bills you for what you use; smaller models cost less.
+No. Everything works without one, and AI stays off until you add a key. With a key from Claude (Anthropic) or OpenAI you get "Draft with AI", "Rewrite", "Summarize" and "Translate". Get a key at console.anthropic.com or platform.openai.com, paste it in Settings → AI and press "Test the connection". The AI company bills you for what you use; smaller models cost less.
 
 = What does the AI see? =
 
-Only when someone on your team presses "Draft with AI" or "Rewrite". For a draft: the last messages of that conversation (never private notes), the customer's name, orders and earlier requests, up to three matching help articles and your most used saved replies, with email addresses removed. For a rewrite: only the text in the reply box. Nothing is sent in the background.
+Only when someone on your team presses "Draft with AI", "Rewrite", "Summarize" or "Translate". For a draft: the last messages of that conversation (never private notes), the customer's name, orders and earlier requests, the best matching parts of your help articles and saved replies, with email addresses removed. For a rewrite: only the text in the reply box. For a summary: the last messages of that conversation, including your team's private notes, with email addresses removed. For a translation: only the one message, or the text in the reply box. Nothing is sent in the background.
+
+= Something does not work. What should I do? =
+
+Open Mello Desk → Quick setup: it checks support email, sending, receiving and background jobs live and says what to fix. Settings → Tools → Problem log lists the last problems Mello Desk hit in the background (an email that could not be fetched or sent, a failed job), in plain words. WordPress's Tools → Site Health shows the same checks. If you still need help, press "Copy system info" (Quick setup or Settings → Tools) and paste it in your support request: it has everything needed and no passwords or keys.
 
 = Can I keep the WordPress menu visible? =
 
@@ -148,7 +159,7 @@ Mello Desk only talks to the services below, and only the ones you set up in Set
 * Google – accounts.google.com, oauth2.googleapis.com, imap.gmail.com, smtp.gmail.com – [Terms](https://policies.google.com/terms), [Privacy](https://policies.google.com/privacy)
 * Microsoft – login.microsoftonline.com, outlook.office365.com – [Terms](https://www.microsoft.com/servicesagreement), [Privacy](https://privacy.microsoft.com/privacystatement)
 
-**AI services: Anthropic (Claude) and OpenAI** (only if you add your own key under Settings → AI, and only the one you choose). When someone on your team presses "Test the connection", "Draft with AI" or "Rewrite", the site sends the request to that service with your key: for a draft, the last messages of the conversation (not private notes), the customer's name, orders and earlier requests, matching help articles and saved replies, with email addresses removed; for a rewrite, only the text in the reply box. The answer is shown in the reply box and nothing is sent to the customer until a person presses Send. Nothing is sent in the background.
+**AI services: Anthropic (Claude) and OpenAI** (only if you add your own key under Settings → AI, and only the one you choose). When someone on your team presses "Test the connection", "Draft with AI", "Rewrite", "Summarize" or "Translate", the site sends the request to that service with your key: for a draft, the last messages of the conversation (not private notes), the customer's name, orders and earlier requests, matching help articles and saved replies, with email addresses removed; for a rewrite, only the text in the reply box; for a summary, the last messages of the conversation including private notes, with email addresses removed; for a translation, only that one message or the text in the reply box. The answer is shown in the reply box and nothing is sent to the customer until a person presses Send. Nothing is sent in the background.
 
 * Anthropic – api.anthropic.com – [Terms](https://www.anthropic.com/legal/commercial-terms), [Privacy](https://www.anthropic.com/legal/privacy)
 * OpenAI – api.openai.com – [Terms](https://openai.com/policies/services-agreement/), [Privacy](https://openai.com/policies/privacy-policy/)
@@ -157,7 +168,7 @@ Mello Desk only talks to the services below, and only the ones you set up in Set
 
 == Privacy ==
 
-Conversations and customers are stored in your WordPress database, and files in `uploads/mellodesk/`. Replies you send by email go through the email service you choose (see External services). Gravatar photos are off unless you turn them on. AI is off unless you add your own key; with a key, a conversation's text goes to the AI service you chose only when a person presses "Draft with AI" or "Rewrite" (see External services). Mello Desk adds its data to Tools → Export Personal Data and Tools → Erase Personal Data, and suggests text for your privacy policy (Settings → Privacy). The chat widget keeps a small key in the visitor's browser (local storage) so the conversation continues on the next page; it sets no cookies.
+Conversations and customers are stored in your WordPress database, and files in `uploads/mellodesk/`. Replies you send by email go through the email service you choose (see External services). Gravatar photos are off unless you turn them on. AI is off unless you add your own key; with a key, a conversation's text goes to the AI service you chose only when a person presses "Draft with AI", "Rewrite", "Summarize" or "Translate" (see External services). Mello Desk adds its data to Tools → Export Personal Data and Tools → Erase Personal Data, and suggests text for your privacy policy (Settings → Privacy). The chat widget keeps a small key in the visitor's browser (local storage) so the conversation continues on the next page; it sets no cookies.
 
 == Screenshots ==
 
@@ -169,6 +180,16 @@ Conversations and customers are stored in your WordPress database, and files in 
 6. Reports.
 
 == Changelog ==
+
+= 1.3.0 =
+* New: "Summarize" in a conversation sums it up in a few lines for the team, with "Keep as note" and Copy. Needs your AI key; nothing is sent to the customer.
+* New: "Translate" under every customer message shows it in your language, and the reply box can translate your answer into the customer's language. Nothing is saved or sent until you press Send.
+* New: AI drafts and the help center search now find the right section of a help article or saved reply, with synonyms and word forms, and update the moment you save an article.
+* New: Tools → Site Health shows Mello Desk's checks (background jobs, mailbox, sending, saved passwords, blocked REST API, memory) and an Info section. "Copy system info" copies everything a support request needs, without passwords or keys.
+* New: Settings → Tools → Problem log keeps the last 200 problems Mello Desk hit in the background (an email that could not be fetched or sent, a failed job), with passwords and keys hidden.
+* New: when the WordPress security keys change (site move, backup restore, security plugin), Mello Desk now says which saved password or key can no longer be read and how to fix it, instead of a puzzling login error.
+* Deleting the plugin now keeps your conversations, customers and settings, so a reinstall brings everything back. To remove everything, turn on Settings → Tools → "Delete all MelloDesk data when the plugin is deleted" first.
+* Faster: the inbox, live chat and search stay quick with 100,000 conversations and a million messages (lists about 10 times faster, search about 8 times faster). Paging shows "51–100 of 523" and keeps your page when you come back from a conversation.
 
 = 1.2.0 =
 * New: "Draft with AI" writes a first reply from the conversation, your help articles, saved replies and the customer's orders. You check it and press Send yourself; AI never sends anything.
@@ -202,6 +223,9 @@ Conversations and customers are stored in your WordPress database, and files in 
 * My Account → Support lists only conversations the signed-in customer opened themselves.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+AI summaries and translation, a much faster inbox and search on big stores, Site Health checks with a problem log, and deleting the plugin now keeps your data.
 
 = 1.2.0 =
 AI reply drafts and rewrites with your own Claude or OpenAI key, a much simpler mailbox setup with one Connect button, and help for sites where background jobs run late.
